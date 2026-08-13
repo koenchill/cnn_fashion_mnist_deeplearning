@@ -50,7 +50,9 @@ jobs:
       - name: Bandit SAST
         run: |
           mkdir -p artifacts/security
-          bandit -c pyproject.toml -r backend frontend scripts -f json -o artifacts/security/sast-bandit.json
+          # JSON is the artifact; --exit-zero so findings still print in the next command.
+          bandit -c pyproject.toml -r backend frontend scripts \
+            -f json -o artifacts/security/sast-bandit.json --exit-zero
           bandit -c pyproject.toml -r backend frontend scripts
 
       - name: Semgrep SAST

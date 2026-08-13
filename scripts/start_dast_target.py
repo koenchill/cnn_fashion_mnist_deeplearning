@@ -4,30 +4,45 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import os
-import signal
-import subprocess
 import sys
+import threading
 import time
-import urllib.error
-import urllib.request
 from pathlib import Path
 
+import uvicorn
+
 ROOT = Path(__file__).resolve().parents[1]
+_LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
-def _wait_ready(url: str, timeout_sec: float) -> None:
+def _require_loopback(host: str, port: int) -> None:
+    if host not in _LOOPBACK:
+        raise ValueError("DAST target host must be loopback")
+    if port < 1 or port > 65535:
+        raise ValueError("DAST target port is out of range")
+
+
+def _wait_ready(host: str, port: int, timeout_sec: float) -> None:
+    _require_loopback(host, port)
     deadline = time.time() + timeout_sec
     last_err = ""
     while time.time() < deadline:
         try:
-            with urllib.request.urlopen(url, timeout=2) as resp:  # noqa: S310 — local DAST only
+            conn = http.client.HTTPConnection(host, port, timeout=2)
+            try:
+                conn.request("GET", "/health")
+                resp = conn.getresponse()
                 if resp.status == 200:
                     return
-        except (urllib.error.URLError, TimeoutError) as exc:
+                last_err = f"status={resp.status}"
+            finally:
+                conn.close()
+        except OSError as exc:
             last_err = str(exc)
         time.sleep(0.5)
-    raise RuntimeError(f"DAST target not ready at {url}: {last_err}")
+    raise RuntimeError(f"DAST target not ready at http://{host}:{port}/health: {last_err}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -36,9 +51,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--ready-timeout", type=float, default=120.0)
     args = parser.parse_args(argv)
-
-    env = os.environ.copy()
-    env.update(
+    _require_loopback(args.host, args.port)
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    os.environ.update(
         {
             "PYTHONPATH": str(ROOT),
             "APP_ENV": "development",
@@ -50,31 +66,24 @@ def main(argv: list[str] | None = None) -> int:
         }
     )
 
-    cmd = [
-        sys.executable,
-        "-m",
-        "uvicorn",
+    config = uvicorn.Config(
         "backend.app.main:app",
-        "--host",
-        args.host,
-        "--port",
-        str(args.port),
-        "--log-level",
-        "warning",
-    ]
-    proc = subprocess.Popen(cmd, cwd=ROOT, env=env)  # noqa: S603
-    ready = f"http://{args.host}:{args.port}/health"
+        host=args.host,
+        port=args.port,
+        log_level="warning",
+    )
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, name="dast-uvicorn", daemon=True)
+    thread.start()
     try:
-        _wait_ready(ready, args.ready_timeout)
-        print(f"dast_target_ready url={ready} pid={proc.pid}", flush=True)
-        proc.wait()
-        return int(proc.returncode or 0)
+        _wait_ready(args.host, args.port, args.ready_timeout)
+        print(f"dast_target_ready url=http://{args.host}:{args.port}/health pid={os.getpid()}", flush=True)
+        while thread.is_alive():
+            thread.join(timeout=1.0)
+        return 0 if server.started else 1
     except Exception:
-        proc.send_signal(signal.SIGTERM)
-        try:
-            proc.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        server.should_exit = True
+        thread.join(timeout=10)
         raise
 
 
