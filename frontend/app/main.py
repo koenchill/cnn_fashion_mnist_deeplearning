@@ -1,0 +1,27 @@
+"""FastAPI UI for Fashion-MNIST. Inference stays in backend/; nginx joins the two."""
+
+from __future__ import annotations
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+from frontend.app.core.config import API_BROWSER_BASE, STATIC_DIR, TEMPLATES_DIR
+
+app = FastAPI(title="Fashion-MNIST Classifier UI", version="1.0.0")
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "healthy", "role": "frontend", "api_browser_base": API_BROWSER_BASE}
+
+
+@app.get("/", response_class=HTMLResponse)
+def index(request: Request):
+    return templates.TemplateResponse(
+        "index.html",
+        {"request": request, "api_browser_base": API_BROWSER_BASE},
+    )

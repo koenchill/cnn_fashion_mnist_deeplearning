@@ -1,0 +1,87 @@
+const apiBase = (
+  document.querySelector('meta[name="api-base"]')?.getAttribute("content") || "/api"
+).replace(/\/$/, "");
+
+const fileInput = document.getElementById("file-input");
+const dropLabel = document.getElementById("drop-label");
+const preview = document.getElementById("preview");
+const predictBtn = document.getElementById("predict");
+const statusEl = document.getElementById("status");
+const resultEl = document.getElementById("result");
+const resultLabel = document.getElementById("result-label");
+const resultMeta = document.getElementById("result-meta");
+
+let selectedFile = null;
+
+function setStatus(message) {
+  statusEl.textContent = message || "";
+}
+
+function drawPreview(file) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const ctx = preview.getContext("2d");
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, preview.width, preview.height);
+    ctx.drawImage(img, 0, 0, preview.width, preview.height);
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+}
+
+function onFile(file) {
+  if (!file || !file.type.startsWith("image/")) {
+    setStatus("Choose an image file.");
+    return;
+  }
+  selectedFile = file;
+  dropLabel.textContent = file.name;
+  predictBtn.disabled = false;
+  resultEl.hidden = true;
+  setStatus("");
+  drawPreview(file);
+}
+
+fileInput.addEventListener("change", (event) => {
+  onFile(event.target.files[0]);
+});
+
+document.querySelector(".drop").addEventListener("dragover", (event) => {
+  event.preventDefault();
+});
+
+document.querySelector(".drop").addEventListener("drop", (event) => {
+  event.preventDefault();
+  onFile(event.dataTransfer.files[0]);
+});
+
+predictBtn.addEventListener("click", async () => {
+  if (!selectedFile) return;
+  predictBtn.disabled = true;
+    setStatus(`Calling backend at ${apiBase}/predict …`);
+  resultEl.hidden = true;
+
+  const body = new FormData();
+  body.append("file", selectedFile, selectedFile.name);
+
+  try {
+    const response = await fetch(`${apiBase}/predict`, {
+      method: "POST",
+      body,
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(payload.detail || `Request failed (${response.status})`);
+    }
+    const percent = Math.round((payload.confidence ?? 0) * 1000) / 10;
+    resultLabel.textContent = payload.prediction;
+    resultMeta.textContent = `class ${payload.class_id} · ${percent}% confidence`;
+    resultEl.hidden = false;
+    setStatus("");
+  } catch (error) {
+    setStatus(error.message || "Prediction failed.");
+  } finally {
+    predictBtn.disabled = false;
+  }
+});

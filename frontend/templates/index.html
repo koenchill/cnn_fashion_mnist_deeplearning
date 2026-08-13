@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="api-base" content="{{ api_browser_base }}" />
+    <title>Fashion-MNIST Classifier</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header>
+        <p class="eyebrow">Fashion-MNIST</p>
+        <h1>Garment classifier</h1>
+        <p class="lede">
+          Upload a clothing photo. Nginx sends the page from the FastAPI UI and
+          the prediction to the TFLite backend.
+        </p>
+      </header>
+
+      <section class="panel">
+        <label class="drop" for="file-input">
+          <input id="file-input" type="file" accept="image/*" hidden />
+          <span id="drop-label">Choose or drop an image</span>
+        </label>
+        <canvas id="preview" width="140" height="140" aria-label="Preview"></canvas>
+        <button id="predict" type="button" disabled>Predict</button>
+        <p id="status" class="status" role="status"></p>
+        <div id="result" class="result" hidden>
+          <p class="result-label" id="result-label"></p>
+          <p class="result-meta" id="result-meta"></p>
+        </div>
+      </section>
+
+      <aside class="classes">
+        <h2>Classes</h2>
+        <ul>
+          <li>T-shirt/top</li>
+          <li>Trouser</li>
+          <li>Pullover</li>
+          <li>Dress</li>
+          <li>Coat</li>
+          <li>Sandal</li>
+          <li>Shirt</li>
+          <li>Sneaker</li>
+          <li>Bag</li>
+          <li>Ankle boot</li>
+        </ul>
+      </aside>
+    </main>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

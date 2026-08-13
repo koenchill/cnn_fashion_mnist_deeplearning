@@ -17,13 +17,18 @@ infra/
 
 ## Docker
 
-From the repo root:
+Backend only:
 
 ```bash
 docker compose -f infra/docker/docker-compose.yml up --build
 ```
 
-Nginx proxy: `infra/docker/docker-compose.nginx.yml`  
+Frontend + backend behind nginx (`/` → UI, `/api/` → API):
+
+```bash
+docker compose -f infra/docker/docker-compose.nginx.yml up --build
+```
+
 TLS + Certbot: `infra/docker/docker-compose.tls.yml`
 
 Command cheatsheets from the notebook are in each subfolder as `commands.sh`.

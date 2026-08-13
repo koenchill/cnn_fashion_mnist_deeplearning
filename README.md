@@ -1,19 +1,21 @@
 # Fashion-MNIST CNN
 
-CNN classifier for [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist), served as a FastAPI + TFLite API.
+CNN classifier for [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist). A FastAPI UI and a FastAPI TFLite backend sit behind nginx.
 
-Active development is on **`dev`**. `main` still has the original single-notebook layout.
+Active development is on **`dev`**.
 
 ## Current status
 
 | Area | Status |
 |------|--------|
-| Training notebook | Done — `notebooks/train_cnn.ipynb` (Colab outputs kept) |
-| FastAPI serving | Done — `backend/app` (`GET /health`, `POST /predict`) |
-| TFLite weights | Not in git — export `backend/artifacts/model_dynamic_quant.tflite` from the notebook |
-| Docker | Draft — image + compose under `infra/docker/` |
-| Kubernetes / Helm / Argo CD | Draft — example hosts (`yourdomain.com`), placeholder secrets |
-| Terraform | Scaffold only — cloud-agnostic code + `data/{dev,prod}.tfvars.json`; no provider or resources yet |
+| Training notebook | Done — `notebooks/train_cnn.ipynb` |
+| Backend API | Done — `backend/app` (`GET /health`, `POST /predict`) |
+| Frontend UI | Done — `frontend/app` FastAPI + Jinja templates |
+| nginx join | Done — `/` → frontend, `/api/` → backend |
+| TFLite weights | Not in git — export `backend/artifacts/model_dynamic_quant.tflite` |
+| Docker | Compose stacks under `infra/docker/` |
+| Kubernetes / Helm / Argo CD | Draft — example hosts, placeholder secrets |
+| Terraform | Scaffold — cloud-agnostic code + `data/{dev,prod}.tfvars.json` |
 
 **Model results (from the notebook):** optimized CNN **92.94%** test accuracy. Dynamic-range INT8 TFLite **93.02%** at **0.49 MB**. Shirt is the weak class (F1 **78.8%**).
 
@@ -21,87 +23,104 @@ Active development is on **`dev`**. `main` still has the original single-noteboo
 
 ```text
 .
-├── backend/                      # FastAPI + TFLite inference
+├── backend/                      # inference API only
 │   ├── app/
 │   │   ├── main.py
-│   │   ├── core/                 # paths, class names
-│   │   └── services/             # preprocess + predict
-│   └── artifacts/                # gitignored .tflite export
+│   │   ├── core/
+│   │   └── services/
+│   └── artifacts/                # gitignored .tflite
+├── frontend/                     # FastAPI UI only
+│   ├── app/
+│   │   ├── main.py
+│   │   └── core/
+│   ├── templates/
+│   └── static/
 ├── notebooks/
-│   └── train_cnn.ipynb           # train, eval, quantize
-├── scripts/
-│   └── start_api.bat
+│   └── train_cnn.ipynb
+├── scripts/                      # local start helpers
 ├── infra/
-│   ├── docker/                   # Dockerfile, compose, nginx, TLS
-│   ├── k8s/                      # raw Deployment / HPA
-│   ├── helm/                     # chart + staging/prod values
-│   ├── argocd/                   # Application + AppProject
-│   ├── sealed-secrets/           # kubeseal extras
-│   ├── github/                   # Helm CI workflow drafts
+│   ├── docker/                   # backend + frontend images, nginx
+│   ├── k8s/
+│   ├── helm/
+│   ├── argocd/
+│   ├── sealed-secrets/
+│   ├── github/
 │   └── terraform/
-│       ├── data/                 # env values only (dev/prod)
-│       ├── main.tf
-│       ├── variables.tf
-│       ├── provider.tf           # cloud slot — unset
-│       ├── output.tf
-│       └── versions.tf
+│       └── data/                 # env values only
 ├── requirements.txt
 └── README.md
 ```
 
-Environment data stays in `infra/terraform/data/`. Terraform code stays in the `.tf` files so a later AWS / GCP / Azure choice does not fork the stack.
+The UI never loads the model. The backend never serves HTML. nginx is the only join: the browser calls `/api/predict`, which is rewritten to the backend `/predict`.
 
 ## Prerequisites
 
 - Python 3.10+
-- TensorFlow (notebook + TFLite interpreter)
-- Docker (optional)
-- Terraform >= 1.5 (optional; plan only until a cloud is chosen)
+- TensorFlow (notebook + backend TFLite interpreter)
+- Docker (recommended for nginx)
 
 ## Setup
-
-From the repo root:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Run `notebooks/train_cnn.ipynb` through quantization so `backend/artifacts/model_dynamic_quant.tflite` exists. The API returns 500 from `/predict` until that file is present.
+Export `backend/artifacts/model_dynamic_quant.tflite` from `notebooks/train_cnn.ipynb`. `/predict` returns 500 until that file exists.
 
-## Run the API
+## Local run (no nginx)
+
+Terminal 1 — backend on port 8000:
 
 ```bash
 python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-On Windows: `start-api.bat`
+Terminal 2 — frontend on port 8001 (browser talks to the backend directly via CORS):
 
-| Method | Path | Notes |
-|--------|------|--------|
-| `GET` | `/health` | Reports whether the `.tflite` file is on disk |
-| `POST` | `/predict` | Multipart field `file` — grayscale image, resized to 28×28 |
+```bash
+# Windows: start-frontend.bat
+set API_BROWSER_BASE=http://127.0.0.1:8000
+python -m uvicorn frontend.app.main:app --reload --host 127.0.0.1 --port 8001
+```
 
-## Docker
+Open http://127.0.0.1:8001
+
+| Service | Method | Path |
+|---------|--------|------|
+| Frontend | `GET` | `/` UI |
+| Frontend | `GET` | `/health` |
+| Backend | `GET` | `/health` |
+| Backend | `POST` | `/predict` multipart field `file` |
+
+## Docker + nginx (golden path)
+
+```bash
+docker compose -f infra/docker/docker-compose.nginx.yml up --build
+```
+
+Then open http://localhost
+
+| Public path | Upstream |
+|-------------|----------|
+| `/` and `/static/` | `fashion-mnist-frontend:8001` |
+| `/api/` | `fashion-mnist-api:8000` (`/api/predict` → `/predict`) |
+
+Backend-only (no UI):
 
 ```bash
 docker compose -f infra/docker/docker-compose.yml up --build
 ```
 
-Nginx and TLS compose files are in the same folder. See [infra/README.md](infra/README.md).
-
 ## Kubernetes / Helm / Argo CD
 
-Manifests are under `infra/k8s`, `infra/helm`, and `infra/argocd`. They are not production-ready: replace `yourdomain.com`, generate real SealedSecrets, and do not apply blindly.
+Manifests under `infra/k8s`, `infra/helm`, and `infra/argocd` still describe the API only. Do not apply without replacing `yourdomain.com` and real secrets.
 
 ## Terraform
-
-Code is cloud-agnostic. Fill `cloud` / `region` in the env files when a platform is chosen.
 
 ```bash
 cd infra/terraform
 terraform init
 terraform plan -var-file=data/dev.tfvars.json
-terraform plan -var-file=data/prod.tfvars.json
 ```
 
-Do not `apply` until `provider.tf` has a live provider and `main.tf` defines resources. Details: [infra/terraform/README.md](infra/terraform/README.md).
+Do not `apply` until a provider is configured. See [infra/terraform/README.md](infra/terraform/README.md).

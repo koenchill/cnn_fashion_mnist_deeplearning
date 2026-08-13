@@ -18,6 +18,24 @@ services:
       retries: 3
       start_period: 10s
 
+  fashion-mnist-frontend:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.frontend
+    image: fashion-mnist-frontend:v1
+    container_name: fashion_mnist_frontend
+    expose:
+      - "8001"
+    environment:
+      - API_BROWSER_BASE=/api
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
   nginx:
     image: nginx:alpine
     container_name: nginx_proxy
@@ -27,5 +45,7 @@ services:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       fashion-mnist-api:
+        condition: service_healthy
+      fashion-mnist-frontend:
         condition: service_healthy
     restart: unless-stopped
