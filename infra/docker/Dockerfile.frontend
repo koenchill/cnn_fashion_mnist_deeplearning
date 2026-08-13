@@ -1,4 +1,4 @@
-FROM python:3.10-slim
+FROM python:3.10-slim@sha256:f2f844ecf32f9290eb5a0bf911aa69e965e14050315203488fecd99f040c094a
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
@@ -13,6 +13,12 @@ RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
 COPY frontend/ frontend/
+
+RUN groupadd --system --gid 10001 app \
+    && useradd --system --uid 10001 --gid app --home /app --shell /usr/sbin/nologin app \
+    && chown -R app:app /app
+
+USER 10001:10001
 
 EXPOSE 8001
 

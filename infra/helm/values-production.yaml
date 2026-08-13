@@ -5,6 +5,7 @@ image:
   repository: ghcr.io/yourorg/fashion-mnist-api
   pullPolicy: IfNotPresent
   tag: "v1.0.0"
+  digest: ""
 
 env:
   modelPath: "model_dynamic_quant.tflite"
@@ -49,6 +50,7 @@ frontend:
     repository: ghcr.io/yourorg/fashion-mnist-frontend
     pullPolicy: IfNotPresent
     tag: "v1.0.0"
+    digest: ""
   env:
     apiBrowserBase: "/api"
   resources:
@@ -69,6 +71,8 @@ ingress:
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
     nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+    nginx.ingress.kubernetes.io/limit-rps: "1"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "5"
   hosts:
     - host: api.yourdomain.com
       paths:
@@ -85,3 +89,6 @@ autoscaling:
   maxReplicas: 10
   targetCPUUtilizationPercentage: 70
   targetMemoryUtilizationPercentage: 80
+
+networkPolicy:
+  enabled: true

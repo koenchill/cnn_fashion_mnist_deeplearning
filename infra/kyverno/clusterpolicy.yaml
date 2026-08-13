@@ -1,0 +1,48 @@
+# DRAFT: do not apply until a cluster and policy engine exist.
+# Admission examples only. Not a production Gatekeeper/Kyverno install.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: fashion-mnist-pod-hardening
+  annotations:
+    policies.kyverno.io/title: Fashion-MNIST pod hardening
+    policies.kyverno.io/category: Pod Security
+spec:
+  validationFailureAction: Audit
+  background: true
+  rules:
+    - name: require-non-root
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: fashion-mnist-chart
+      validate:
+        message: Containers must set runAsNonRoot and drop ALL capabilities.
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  runAsNonRoot: true
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop:
+                      - ALL
+    - name: deny-privileged
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        message: Privileged containers are not allowed.
+        deny:
+          conditions:
+            any:
+              - key: "{{ request.object.spec.containers[].securityContext.privileged || `[]` }}"
+                operator: AnyIn
+                value:
+                  - true

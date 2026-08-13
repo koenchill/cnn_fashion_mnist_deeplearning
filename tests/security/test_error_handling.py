@@ -106,17 +106,17 @@ def test_bad_numeric_settings_fail_closed(monkeypatch: pytest.MonkeyPatch):
         settings_from_env()
 
 
-def test_unhandled_health_error_is_safe_500_with_headers(monkeypatch: pytest.MonkeyPatch):
+def test_health_is_liveness_only_and_keeps_headers(monkeypatch: pytest.MonkeyPatch):
     class BoomPath:
         name = "model_dynamic_quant.tflite"
 
         def exists(self) -> bool:
             raise RuntimeError("secret /etc/passwd leaked")
 
-    monkeypatch.setattr("backend.app.main.MODEL_PATH", BoomPath())
+    monkeypatch.setattr("backend.app.services.inference.MODEL_PATH", BoomPath())
     response = TestClient(app).get("/health")
-    assert response.status_code == 500
-    assert response.json()["detail"] == "Internal server error"
+    assert response.status_code == 200
+    assert response.json() == {"status": "healthy"}
     assert "passwd" not in response.text
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["X-Frame-Options"] == "DENY"

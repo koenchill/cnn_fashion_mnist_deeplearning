@@ -17,9 +17,19 @@ spec:
       labels:
         {{- include "fashion-mnist.backendSelectorLabels" . | nindent 8 }}
     spec:
+      automountServiceAccountToken: {{ .Values.model.fetchFromS3 }}
       {{- if .Values.serviceAccount.create }}
       serviceAccountName: {{ .Values.serviceAccount.name }}
       {{- end }}
+      securityContext:
+        {{- if not .Values.model.fetchFromS3 }}
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        {{- end }}
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       {{- if .Values.model.fetchFromS3 }}
       initContainers:
         - name: fetch-tflite
@@ -40,8 +50,10 @@ spec:
       {{- end }}
       containers:
         - name: {{ .Chart.Name }}
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          image: {{ include "fashion-mnist.imageRef" .Values.image | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "fashion-mnist.containerSecurityContext" . | nindent 12 }}
           ports:
             - containerPort: {{ .Values.service.targetPort }}
               protocol: TCP
@@ -71,13 +83,15 @@ spec:
                 secretKeyRef:
                   name: {{ include "fashion-mnist.fullname" . }}-api-token
                   key: api-token
-                  optional: true
-          {{- if .Values.model.fetchFromS3 }}
+                  optional: {{ ne .Values.env.appEnv "production" }}
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.model.fetchFromS3 }}
             - name: models
               mountPath: /models
               readOnly: true
-          {{- end }}
+            {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           livenessProbe:
@@ -92,8 +106,10 @@ spec:
               port: {{ .Values.service.targetPort }}
             initialDelaySeconds: 20
             periodSeconds: 10
-      {{- if .Values.model.fetchFromS3 }}
       volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- if .Values.model.fetchFromS3 }}
         - name: models
           emptyDir: {}
-      {{- end }}
+        {{- end }}

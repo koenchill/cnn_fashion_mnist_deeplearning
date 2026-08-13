@@ -1,5 +1,7 @@
 # DRAFT: do not apply until hosts, secrets, and DNS are real.
+# Production-shaped example: fail-closed env, mandatory API_TOKEN, non-root.
 # Same join as Helm/compose: / and /api/ → frontend BFF; backend is ClusterIP-only.
+# Replace image tags with registry digests before apply.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -26,10 +28,29 @@ spec:
         app.kubernetes.io/component: backend
     spec:
       serviceAccountName: fashion-mnist-api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: api
         image: fashion-mnist-api:v1
         imagePullPolicy: IfNotPresent
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 10001
+          runAsGroup: 10001
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
         ports:
         - containerPort: 8000
         env:
@@ -38,19 +59,26 @@ spec:
         - name: WORKERS
           value: "2"
         - name: APP_ENV
-          value: "development"
+          value: "production"
         - name: ALLOW_ANON_PREDICT
-          value: "true"
+          value: "false"
         - name: MAX_UPLOAD_BYTES
           value: "1048576"
         - name: RATE_LIMIT_PER_MINUTE
           value: "60"
+        - name: CORS_ORIGINS
+          value: "https://yourdomain.com"
+        - name: TRUSTED_HOSTS
+          value: "yourdomain.com,www.yourdomain.com"
         - name: API_TOKEN
           valueFrom:
             secretKeyRef:
               name: fashion-mnist-api-token
               key: api-token
-              optional: true
+              optional: false
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
         resources:
           requests:
             memory: "2Gi"
@@ -70,6 +98,9 @@ spec:
             port: 8000
           initialDelaySeconds: 20
           periodSeconds: 10
+      volumes:
+      - name: tmp
+        emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
@@ -104,10 +135,29 @@ spec:
         app: fashion-mnist-frontend
         app.kubernetes.io/component: frontend
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: frontend
         image: fashion-mnist-frontend:v1
         imagePullPolicy: IfNotPresent
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 10001
+          runAsGroup: 10001
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
         ports:
         - containerPort: 8001
         env:
@@ -120,7 +170,10 @@ spec:
             secretKeyRef:
               name: fashion-mnist-api-token
               key: api-token
-              optional: true
+              optional: false
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
         resources:
           requests:
             memory: "64Mi"
@@ -140,6 +193,9 @@ spec:
             port: 8001
           initialDelaySeconds: 5
           periodSeconds: 5
+      volumes:
+      - name: tmp
+        emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
@@ -164,6 +220,8 @@ metadata:
     kubernetes.io/ingress.class: "nginx"
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
     nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+    nginx.ingress.kubernetes.io/limit-rps: "1"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "5"
 spec:
   tls:
   - hosts:

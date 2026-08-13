@@ -42,7 +42,8 @@ Active development is on **`dev`**.
 │   ├── helm/                     # DRAFT chart (S3/IRSA when enabled)
 │   ├── argocd/
 │   ├── sealed-secrets/           # API_TOKEN examples
-│   ├── github/                   # inactive Helm CI drafts
+│   ├── kyverno/                  # DRAFT admission policies
+│   ├── github/                   # inactive Helm/cosign drafts
 │   └── terraform/data/           # env values only
 ├── tests/
 ├── security/sca-allowlist.txt
@@ -147,8 +148,8 @@ Open http://127.0.0.1:8001
 | Frontend | `GET` | `/health` |
 | Frontend BFF | `GET` | `/api/health`, `/api/ready` |
 | Frontend BFF | `POST` | `/api/predict` (injects `API_TOKEN`) |
-| Backend | `GET` | `/health` liveness (file present, no interpreter load) |
-| Backend | `GET` | `/ready` readiness (loads interpreter) |
+| Backend | `GET` | `/health` liveness (`{"status":"healthy"}`) |
+| Backend | `GET` | `/ready` readiness (`{"status":"ready"}`, loads interpreter) |
 | Backend | `POST` | `/predict` multipart field `file` |
 
 ## Docker + nginx (golden path)
@@ -164,7 +165,14 @@ Then open http://localhost
 | `/` and `/static/` | `fashion-mnist-frontend:8001` |
 | `/api/` | frontend BFF → `fashion-mnist-api:8000` |
 
-Compose waits on backend **`/ready`** (model must be exported). CI join-smoke uses `docker-compose.ci-smoke.yml` so `/health` is enough without a `.tflite` in git.
+Compose waits on backend **`/ready`** (model must be exported). CI join-smoke uses `docker-compose.ci-smoke.yml` so `/health` is enough without a `.tflite` in git. `docker-compose.nginx.yml` is **development** (anonymous `/predict`). Production-shaped compose:
+
+```bash
+set API_TOKEN=replace-me
+set CORS_ORIGINS=https://yourdomain.com
+set TRUSTED_HOSTS=yourdomain.com
+docker compose -f infra/docker/docker-compose.prod.yml up --build
+```
 
 Backend-only (no UI):
 
@@ -174,7 +182,7 @@ docker compose -f infra/docker/docker-compose.yml up --build
 
 ## Kubernetes / Helm / Argo CD
 
-**Drafts.** See [infra/DRAFT.md](infra/DRAFT.md). Helm and raw `infra/k8s` draft the BFF join. Staging/prod values can set `model.fetchFromS3: true` plus an IRSA annotation so an init container copies the gitignored `.tflite` from the Terraform models bucket. Do not apply until hosts, secrets, unique bucket names, and DNS are real. Argo CD automated sync is off.
+**Drafts.** See [infra/DRAFT.md](infra/DRAFT.md). Raw `infra/k8s` is production-shaped (fail-closed, non-root, mandatory `API_TOKEN`). Helm default values stay development for CI lint; `values-production.yaml` is fail-closed. Staging/prod values can set `model.fetchFromS3: true` plus an IRSA annotation so an init container copies the gitignored `.tflite` from the Terraform models bucket. Do not apply until hosts, secrets, unique bucket names, and DNS are real. Argo CD automated sync is off.
 
 ## Terraform
 

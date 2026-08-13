@@ -20,11 +20,15 @@ def test_nginx_routes_api_prefix_to_frontend_bff_and_root_to_frontend():
     assert "proxy_pass http://backend" not in conf
     assert "client_max_body_size 1m" in conf
     assert "server_tokens off" in conf
+    assert "limit_req_zone $binary_remote_addr zone=predict" in conf
+    assert "location = /api/predict" in conf
+    assert "limit_req zone=predict" in conf
     assert "X-Content-Type-Options nosniff" in conf
     assert "X-Frame-Options DENY" in conf
+    predict_at = conf.index("location = /api/predict")
     api_at = conf.index("location /api/")
     root_at = conf.rindex("location / {")
-    assert api_at < root_at, "/api/ must be declared before / so it is not swallowed"
+    assert predict_at < api_at < root_at, "/api/predict then /api/ then /"
 
 
 def test_tls_nginx_keeps_the_same_split():
@@ -35,6 +39,8 @@ def test_tls_nginx_keeps_the_same_split():
     assert "ssl_protocols TLSv1.2 TLSv1.3" in conf
     assert "Strict-Transport-Security" in conf
     assert "client_max_body_size 1m" in conf
+    assert "limit_req_zone $binary_remote_addr zone=predict" in conf
+    assert "location = /api/predict" in conf
 
 
 def test_nginx_compose_wires_bff_and_honors_workers_and_ready():
@@ -51,6 +57,7 @@ def test_nginx_compose_wires_bff_and_honors_workers_and_ready():
     assert "ports:" in compose
     assert '"80:80"' in compose
     assert "nginx:1.29.1-alpine@sha256:" in compose
+    assert "Not a production deployment" in compose or "development" in compose
     smoke = _read("docker-compose.ci-smoke.yml")
     assert "8080:80" in smoke
     assert "localhost:8000/health" in smoke
@@ -60,3 +67,15 @@ def test_tls_compose_pins_nginx_and_certbot_digests():
     compose = _read("docker-compose.tls.yml")
     assert "nginx:1.29.1-alpine@sha256:" in compose
     assert "certbot/certbot@sha256:" in compose
+
+
+def test_prod_compose_is_fail_closed():
+    compose = _read("docker-compose.prod.yml")
+    assert "APP_ENV=production" in compose
+    assert "ALLOW_ANON_PREDICT=false" in compose
+    assert "API_TOKEN=${API_TOKEN:?API_TOKEN is required}" in compose
+    assert "CORS_ORIGINS=${CORS_ORIGINS:?CORS_ORIGINS is required}" in compose
+    assert "TRUSTED_HOSTS=${TRUSTED_HOSTS:?TRUSTED_HOSTS is required}" in compose
+    assert "nginx.tls.conf" in compose
+    assert 'user: "10001:10001"' in compose
+    assert "no-new-privileges:true" in compose

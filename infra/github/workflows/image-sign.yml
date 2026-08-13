@@ -1,0 +1,22 @@
+# DRAFT (inactive). Do not copy unsigned @v* tags into .github/workflows/.
+# Sign images with Cosign only after they live in a real registry.
+# Live SBOM generation is in .github/workflows/ci-security.yml (Trivy CycloneDX).
+name: Sign container images (draft)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: none
+  packages: none
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: |
+          echo "Draft only. After images are in GHCR/ECR, pin cosign by SHA and sign digests."
+          echo "Do not apply this workflow as-is."
+          exit 1

@@ -187,12 +187,24 @@ jobs:
               --output /out/sca-trivy-runtime-image.json \
               fashion-mnist-api:ci
 
+      - name: CycloneDX SBOM (API image)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD/artifacts/security:/out" \
+            "$TRIVY_IMAGE" image \
+              --format cyclonedx \
+              --output /out/sbom-api.cdx.json \
+              fashion-mnist-api:ci
+
       - name: Upload runtime image SCA report
         if: always()
         uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
         with:
           name: sca-runtime-image-report
-          path: artifacts/security/sca-trivy-runtime-image.json
+          path: |
+            artifacts/security/sca-trivy-runtime-image.json
+            artifacts/security/sbom-api.cdx.json
 
   sca-frontend-image:
     name: sca-frontend-image
@@ -220,12 +232,24 @@ jobs:
               --output /out/sca-trivy-frontend-image.json \
               fashion-mnist-frontend:ci
 
+      - name: CycloneDX SBOM (frontend image)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD/artifacts/security:/out" \
+            "$TRIVY_IMAGE" image \
+              --format cyclonedx \
+              --output /out/sbom-frontend.cdx.json \
+              fashion-mnist-frontend:ci
+
       - name: Upload frontend image SCA report
         if: always()
         uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
         with:
           name: sca-frontend-image-report
-          path: artifacts/security/sca-trivy-frontend-image.json
+          path: |
+            artifacts/security/sca-trivy-frontend-image.json
+            artifacts/security/sbom-frontend.cdx.json
 
   dast:
     name: dast

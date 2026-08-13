@@ -42,3 +42,24 @@ app.kubernetes.io/component: backend
 {{ include "fashion-mnist.selectorLabels" . }}
 app.kubernetes.io/component: frontend
 {{- end }}
+
+{{- define "fashion-mnist.imageRef" -}}
+{{- if and .digest (ne .digest "") -}}
+{{- printf "%s@%s" .repository .digest -}}
+{{- else -}}
+{{- printf "%s:%s" .repository (.tag | default "v1") -}}
+{{- end -}}
+{{- end }}
+
+{{- define "fashion-mnist.containerSecurityContext" -}}
+allowPrivilegeEscalation: false
+readOnlyRootFilesystem: true
+runAsNonRoot: true
+runAsUser: 10001
+runAsGroup: 10001
+capabilities:
+  drop:
+    - ALL
+seccompProfile:
+  type: RuntimeDefault
+{{- end }}

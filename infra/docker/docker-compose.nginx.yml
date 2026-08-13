@@ -1,3 +1,5 @@
+# Local / CI golden path. APP_ENV=development. Not a production deployment.
+# Production-shaped compose: docker-compose.prod.yml
 services:
   fashion-mnist-api:
     build:

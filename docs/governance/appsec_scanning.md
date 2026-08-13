@@ -5,7 +5,7 @@
 | Workflow | `.github/workflows/ci-security.yml` |
 | IaC workflow | `.github/workflows/iac.yml` |
 | Permissions | `contents: read`, `id-token: none` (no deploy) |
-| Artifacts | `sast-reports`, `sca-reports`, `sca-runtime-image-report`, `sca-frontend-image-report`, `dast-reports`, `dast-production-reports`, `join-smoke-reports` |
+| Artifacts | `sast-reports`, `sca-reports`, `sca-runtime-image-report` (incl. API SBOM), `sca-frontend-image-report` (incl. frontend SBOM), `dast-reports`, `dast-production-reports`, `join-smoke-reports` |
 
 This repository runs selected application-security gates. It does **not** claim FedRAMP authorization, NIST certification, or a complete enterprise SOC program.
 
@@ -25,6 +25,7 @@ This repository runs selected application-security gates. It does **not** claim 
 | Trivy fs | Repository filesystem + `backend/requirements.txt` | Fail on **CRITICAL** unfixed |
 | Trivy image | `fashion-mnist-api:ci` (TFLite runtime image) | Fail on **CRITICAL** unfixed (`sca-runtime-image`) |
 | Trivy image | `fashion-mnist-frontend:ci` | Fail on **CRITICAL** unfixed (`sca-frontend-image`) |
+| Trivy SBOM | API + frontend images | CycloneDX artifacts (inventory; not a signature) |
 | OSV-Scanner | Source tree | Fail on **HIGH/CRITICAL** (`scripts/check_osv_severity.py`) |
 
 Allowlist: `security/sca-allowlist.txt` (review/expiry **2026-11-01**). Add IDs only with risk acceptance and compensating controls.

@@ -45,6 +45,16 @@ def test_predict_rejects_content_type_magic_mismatch():
     assert "does not match" in response.json()["detail"]
 
 
+def test_predict_rejects_corrupt_png_after_magic_bytes():
+    payload = b"\x89PNG\r\n\x1a\n" + b"not-a-real-png-body"
+    response = client.post(
+        "/predict",
+        files={"file": ("bad.png", payload, "image/png")},
+    )
+    assert response.status_code == 400
+    assert "Invalid image" in response.json()["detail"]
+
+
 def test_predict_rejects_oversized_upload(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("MAX_UPLOAD_BYTES", "32")
     reset_settings()

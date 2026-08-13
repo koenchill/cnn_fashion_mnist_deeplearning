@@ -9,13 +9,10 @@ from frontend.app.main import app, templates
 client = TestClient(app)
 
 
-def test_frontend_health_role():
+def test_frontend_health_status_only():
     response = client.get("/health")
     assert response.status_code == 200
-    body = response.json()
-    assert body["status"] == "healthy"
-    assert body["role"] == "frontend"
-    assert body["api_browser_base"] == "/api"
+    assert response.json() == {"status": "healthy"}
 
 
 def test_index_injects_nginx_api_prefix():

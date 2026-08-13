@@ -17,10 +17,21 @@ def test_k8s_deployment_probes_health_on_api_port():
     assert text.find("path: /ready", ready) != -1
     assert "containerPort: 8000" in text
     assert "APP_ENV" in text
+    assert 'value: "production"' in text
+    assert 'value: "development"' not in text
+    assert 'value: "false"' in text
+    assert "ALLOW_ANON_PREDICT" in text
+    assert "optional: false" in text
+    assert "optional: true" not in text
+    assert "runAsNonRoot: true" in text
+    assert "runAsUser: 10001" in text
+    assert "readOnlyRootFilesystem: true" in text
+    assert "automountServiceAccountToken: false" in text
     assert "API_TOKEN" in text
     assert "fashion-mnist-frontend" in text
     assert "BACKEND_BASE" in text
     assert "memory: \"2Gi\"" in text
+    assert "limit-rps" in text
 
 
 def test_k8s_network_policy_limits_api_ingress():
@@ -30,6 +41,7 @@ def test_k8s_network_policy_limits_api_ingress():
     assert "app: fashion-mnist-frontend" in text
     assert "port: 8000" in text
     assert "Egress" in text
+    assert "port: 443" not in text
 
 
 def test_gitops_manifests_are_marked_draft():
@@ -40,6 +52,7 @@ def test_gitops_manifests_are_marked_draft():
         ROOT / "infra" / "helm" / "fashion-mnist-chart" / "Chart.yaml",
         ROOT / "infra" / "argocd" / "application-production.yaml",
         ROOT / "infra" / "argocd" / "application-staging.yaml",
+        ROOT / "infra" / "kyverno" / "clusterpolicy.yaml",
     )
     for path in paths:
         text = path.read_text(encoding="utf-8")
@@ -70,6 +83,13 @@ def test_helm_chart_joins_frontend_and_backend():
     assert "fetch-tflite" in backend
     assert "s3://" in backend
     assert "serviceAccountName" in backend
+    assert "runAsNonRoot: true" in backend
+    assert "optional: {{ ne .Values.env.appEnv \"production\" }}" in backend
+    assert "fashion-mnist.imageRef" in backend
+    assert "automountServiceAccountToken" in backend
+    np_text = (chart / "templates" / "networkpolicy.yaml").read_text(encoding="utf-8")
+    assert "fetchFromS3" in np_text
+    assert "port: 443" in np_text
     sa = (chart / "templates" / "serviceaccount.yaml").read_text(encoding="utf-8")
     assert "eks.amazonaws.com/role-arn" in (chart / ".." / "values-production.yaml").read_text(
         encoding="utf-8"

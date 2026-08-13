@@ -9,7 +9,7 @@ Controls in this repo. This is a mapping, not a penetration-test report or certi
 | A03 Injection | File/markup/template injection | Magic-byte + content-type allow-list; markup rejection; Jinja autoescape; closed class labels |
 | A04 Insecure Design | Public ML API abuse | Intended use, fail-closed settings, upload cap, rate limit, prompt/output policy |
 | A05 Security Misconfiguration | Missing headers, verbose errors, open docs | Security headers, `server_tokens off`, production hides OpenAPI, trusted hosts |
-| A06 Vulnerable Components | Dependency CVEs | pip-audit (test, frontend, TFLite serving), Trivy fs + API/frontend images CRITICAL, OSV HIGH/CRITICAL gate |
+| A06 Vulnerable Components | Dependency CVEs | pip-audit (test, frontend, TFLite serving), Trivy fs + API/frontend images CRITICAL, OSV HIGH/CRITICAL gate, CycloneDX SBOM |
 | A07 Identification and Auth Failures | Missing/weak auth | `hmac.compare_digest` on API token; rate limit on `/predict` |
 | A08 Software and Data Integrity | Supply-chain drift | Pin GitHub Actions by SHA; SCA gates; model file not in git |
 | A09 Security Logging Failures | Pixel/secret leakage | Predict audit logs client, size, sanitized filename, class id — not pixels or tokens |

@@ -8,7 +8,7 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from backend.app.core.config import MODEL_PATH, get_settings
+from backend.app.core.config import get_settings
 from backend.app.core.errors import (
     InferenceError,
     InvalidImageError,
@@ -23,7 +23,7 @@ from backend.app.core.security import (
     enforce_predict_rate_limit,
     require_predict_auth,
 )
-from backend.app.core.uploads import validate_upload
+from backend.app.core.uploads import read_upload_limited, validate_upload
 from backend.app.services.inference import get_interpreter, predict_bytes
 
 
@@ -62,18 +62,7 @@ def create_app() -> FastAPI:
     @application.get("/health")
     def health_check():
         """Liveness: process is up. Does not load TFLite (use GET /ready)."""
-        try:
-            model_present = MODEL_PATH.exists()
-        except OSError:
-            model_present = False
-        except Exception:
-            error_logger.exception("unhandled_health_error")
-            raise HTTPException(status_code=500, detail="Internal server error") from None
-        return {
-            "status": "healthy",
-            "model_present": model_present,
-            "model_path": MODEL_PATH.name,
-        }
+        return {"status": "healthy"}
 
     @application.get("/ready")
     def ready_check():
@@ -92,17 +81,13 @@ def create_app() -> FastAPI:
         except Exception:
             error_logger.exception("unhandled_ready_error")
             raise HTTPException(status_code=500, detail="Internal server error") from None
-        return {
-            "status": "ready",
-            "model_loaded": True,
-            "model_path": MODEL_PATH.name,
-        }
+        return {"status": "ready"}
 
     @application.post("/predict")
     async def predict(request: Request, file: UploadFile = File(...)):
         cfg = get_settings()
-        require_predict_auth(request, cfg)
         enforce_predict_rate_limit(request, cfg)
+        require_predict_auth(request, cfg)
 
         content_length = request.headers.get("content-length")
         if content_length:
@@ -116,7 +101,9 @@ def create_app() -> FastAPI:
                 raise HTTPException(status_code=413, detail="Upload too large")
 
         try:
-            file_bytes = await file.read()
+            file_bytes = await read_upload_limited(file, cfg.max_upload_bytes)
+        except HTTPException:
+            raise
         except Exception as exc:
             raise HTTPException(status_code=400, detail="Failed to read upload") from exc
 

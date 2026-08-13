@@ -16,13 +16,11 @@ def client():
     return TestClient(app)
 
 
-def test_health_reports_model_filename(client: TestClient):
+def test_health_reports_status_only(client: TestClient):
     response = client.get("/health")
     assert response.status_code == 200
     body = response.json()
-    assert body["status"] == "healthy"
-    assert body["model_path"] == "model_dynamic_quant.tflite"
-    assert "model_present" in body
+    assert body == {"status": "healthy"}
 
 
 def test_ready_without_interpreter_is_503(client: TestClient):
@@ -43,8 +41,7 @@ def test_ready_with_mocked_interpreter_is_200(
     response = client.get("/ready")
     assert response.status_code == 200
     body = response.json()
-    assert body["status"] == "ready"
-    assert body["model_loaded"] is True
+    assert body == {"status": "ready"}
 
 
 def test_predict_without_model_returns_500(client: TestClient):

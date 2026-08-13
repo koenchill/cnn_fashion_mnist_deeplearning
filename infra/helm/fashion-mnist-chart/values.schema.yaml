@@ -9,12 +9,14 @@ ingress: include('ingress_spec')
 autoscaling: include('autoscaling_spec')
 serviceAccount: include('service_account_spec')
 model: include('model_spec')
+networkPolicy: include('network_policy_spec')
 
 ---
 image_spec:
   repository: str()
   pullPolicy: enum('Always', 'Never', 'IfNotPresent')
   tag: str()
+  digest: str(required=False)
 
 env_spec:
   modelPath: str()
@@ -81,4 +83,7 @@ model_spec:
   objectKey: str()
   region: str()
   awsCliImage: str()
+
+network_policy_spec:
+  enabled: bool()
 

@@ -16,10 +16,20 @@ spec:
       labels:
         {{- include "fashion-mnist.frontendSelectorLabels" . | nindent 8 }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: frontend
-          image: "{{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag }}"
+          image: {{ include "fashion-mnist.imageRef" .Values.frontend.image | quote }}
           imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}
+          securityContext:
+            {{- include "fashion-mnist.containerSecurityContext" . | nindent 12 }}
           ports:
             - containerPort: {{ .Values.frontend.service.targetPort }}
               protocol: TCP
@@ -33,7 +43,10 @@ spec:
                 secretKeyRef:
                   name: {{ include "fashion-mnist.fullname" . }}-api-token
                   key: api-token
-                  optional: true
+                  optional: {{ ne .Values.env.appEnv "production" }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           resources:
             {{- toYaml .Values.frontend.resources | nindent 12 }}
           livenessProbe:
@@ -48,4 +61,7 @@ spec:
               port: {{ .Values.frontend.service.targetPort }}
             initialDelaySeconds: 5
             periodSeconds: 5
+      volumes:
+        - name: tmp
+          emptyDir: {}
 {{- end }}

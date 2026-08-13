@@ -26,6 +26,8 @@ def test_backend_image_copies_backend_only():
     assert "entrypoint-api.sh" in text
     assert "backend.app.main:app" in text
     assert "WORKERS" in text
+    assert "USER 10001:10001" in text
+    assert "python:3.10-slim@sha256:" in text
 
 
 def test_backend_image_installs_serving_requirements_only():
@@ -54,6 +56,8 @@ def test_frontend_image_is_slim_and_does_not_copy_model_code():
     assert "frontend.app.main:app" in text
     assert "--port" in text
     assert "8001" in text
+    assert "USER 10001:10001" in text
+    assert "python:3.10-slim@sha256:" in text
 
 
 def test_ci_scans_tflite_serving_stack():
@@ -68,6 +72,8 @@ def test_ci_scans_tflite_serving_stack():
     assert "dast-production" in text
     assert "check_osv_severity.py" in text
     assert "trivy" in text.lower()
+    assert "sbom-api.cdx.json" in text
+    assert "sbom-frontend.cdx.json" in text
 
 
 def test_qa_and_iac_workflows_pin_actions_by_sha():

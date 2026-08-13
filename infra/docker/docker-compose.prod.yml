@@ -1,0 +1,88 @@
+# Production-shaped join. Fails if API_TOKEN, CORS_ORIGINS, or TRUSTED_HOSTS
+# are unset. Not the local golden path (that is docker-compose.nginx.yml).
+# Do not apply in a real account until hosts, secrets, and certs are real.
+services:
+  fashion-mnist-api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+    image: fashion-mnist-api:v1
+    container_name: fashion_mnist_service
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    expose:
+      - "8000"
+    environment:
+      - MODEL_PATH=backend/artifacts/model_dynamic_quant.tflite
+      - WORKERS=2
+      - APP_ENV=production
+      - ALLOW_ANON_PREDICT=false
+      - MAX_UPLOAD_BYTES=1048576
+      - RATE_LIMIT_PER_MINUTE=60
+      - API_TOKEN=${API_TOKEN:?API_TOKEN is required}
+      - CORS_ORIGINS=${CORS_ORIGINS:?CORS_ORIGINS is required}
+      - TRUSTED_HOSTS=${TRUSTED_HOSTS:?TRUSTED_HOSTS is required}
+    volumes:
+      - ../../backend/artifacts:/app/backend/artifacts:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"]
+      interval: 30s
+      timeout: 30s
+      retries: 3
+      start_period: 90s
+
+  fashion-mnist-frontend:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.frontend
+    image: fashion-mnist-frontend:v1
+    container_name: fashion_mnist_frontend
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    expose:
+      - "8001"
+    environment:
+      - API_BROWSER_BASE=/api
+      - BACKEND_BASE=http://fashion-mnist-api:8000
+      - API_TOKEN=${API_TOKEN:?API_TOKEN is required}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  nginx:
+    image: nginx:1.29.1-alpine@sha256:42a516af16b852e33b7682d5ef8acbd5d13fe08fecadc7ed98605ba5e3b26ab8
+    container_name: nginx_proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.tls.conf:/etc/nginx/nginx.conf:ro
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    depends_on:
+      fashion-mnist-api:
+        condition: service_healthy
+      fashion-mnist-frontend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  certbot:
+    image: certbot/certbot@sha256:34ee91d2f43008eb78a007d22f23ed4b2eaa9a454cb27ca2c042b49527a695b4
+    container_name: certbot
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"

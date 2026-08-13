@@ -8,6 +8,10 @@ Do **not** `kubectl apply`, `helm upgrade --install` (except `--dry-run`), or po
 2. Secrets (`API_TOKEN`, TLS, registry pull) are issued and stored outside git
 3. DNS points at the cluster ingress
 
-The Helm chart and raw `infra/k8s` draft the same join as compose: `/` and `/api/` → frontend BFF, which calls the backend with `API_TOKEN`. Staging/prod Helm values can set `model.fetchFromS3` and an IRSA role annotation so an init container copies `models/model_dynamic_quant.tflite` from the Terraform S3 bucket. Automated Argo CD sync is disabled.
+The Helm chart and raw `infra/k8s` draft the same join as compose: `/` and `/api/` → frontend BFF, which calls the backend with `API_TOKEN`. Raw k8s is **production-shaped** (fail-closed env, mandatory token, non-root). Helm default `values.yaml` stays development so `helm template` in CI does not need a secret. `values-production.yaml` is fail-closed and sets `API_TOKEN` `optional: false`.
 
-Local serving uses Docker Compose, not these files.
+Staging/prod Helm values can set `model.fetchFromS3` and an IRSA role annotation so an init container copies `models/model_dynamic_quant.tflite` from the Terraform S3 bucket. The API ServiceAccount mounts a token only when S3 fetch is on. Workload identity (IRSA / EKS Pod Identity) and frontend-to-backend mTLS replace the shared token only after a real AWS account exists. Automated Argo CD sync is disabled.
+
+Kyverno examples live in `infra/kyverno/` (Audit mode). Cosign signing is an inactive draft in `infra/github/workflows/image-sign.yml`. CI already emits CycloneDX SBOMs.
+
+Local serving uses Docker Compose, not these files. `docker-compose.nginx.yml` is the local/CI golden path. `docker-compose.prod.yml` is the production-shaped compose and requires `API_TOKEN`, `CORS_ORIGINS`, and `TRUSTED_HOSTS`.

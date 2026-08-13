@@ -11,7 +11,8 @@ infra/
 ├── helm/                # DRAFT chart; S3/IRSA model pull when enabled
 ├── argocd/              # DRAFT Application + AppProject
 ├── sealed-secrets/      # kubeseal extras (`API_TOKEN`)
-├── github/              # inactive Helm CI drafts (live lint is `.github/workflows/iac.yml`)
+├── kyverno/             # DRAFT admission policies (Audit)
+├── github/              # inactive Helm/cosign drafts (live lint is `.github/workflows/iac.yml`)
 └── terraform/           # cloud-agnostic IaC; env data in terraform/data/
 ```
 
@@ -27,7 +28,7 @@ Backend only:
 docker compose -f infra/docker/docker-compose.yml up --build
 ```
 
-Frontend BFF + backend behind nginx (`/` and `/api/` → UI; UI calls the API):
+Frontend BFF + backend behind nginx (`/` and `/api/` → UI; UI calls the API). **Development only:**
 
 ```bash
 docker compose -f infra/docker/docker-compose.nginx.yml up --build
@@ -35,7 +36,13 @@ docker compose -f infra/docker/docker-compose.nginx.yml up --build
 
 Compose waits on backend `/ready` (interpreter loaded). CI join-smoke uses `docker-compose.ci-smoke.yml` (`/health` only, port 8080).
 
-TLS + Certbot: `infra/docker/docker-compose.tls.yml`
+Production-shaped compose (required `API_TOKEN`, `CORS_ORIGINS`, `TRUSTED_HOSTS`, TLS nginx):
+
+```bash
+docker compose -f infra/docker/docker-compose.prod.yml up --build
+```
+
+TLS + Certbot lab file: `infra/docker/docker-compose.tls.yml`
 
 Command cheatsheets from the notebook are in each subfolder as `commands.sh`.
 

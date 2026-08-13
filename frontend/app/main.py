@@ -21,7 +21,7 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 @app.get("/health")
 def health_check():
-    return {"status": "healthy", "role": "frontend", "api_browser_base": API_BROWSER_BASE}
+    return {"status": "healthy"}
 
 
 @app.get("/api/health")
