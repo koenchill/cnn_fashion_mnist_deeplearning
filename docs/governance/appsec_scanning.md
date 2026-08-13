@@ -4,7 +4,7 @@
 |---|---|
 | Workflow | `.github/workflows/ci-security.yml` |
 | Permissions | `contents: read`, `id-token: none` (no deploy) |
-| Artifacts | `sast-reports`, `sca-reports`, `dast-reports` |
+| Artifacts | `sast-reports`, `sca-reports`, `sca-runtime-image-report`, `dast-reports` |
 
 This repository runs selected application-security gates. It does **not** claim FedRAMP authorization, NIST certification, or a complete enterprise SOC program.
 
@@ -20,12 +20,14 @@ This repository runs selected application-security gates. It does **not** claim 
 | Tool | Scope | Gate |
 |---|---|---|
 | pip-audit | `requirements-test.txt` + `frontend/requirements.txt` | New IDs must be allowlisted via `scripts/check_sca_allowlist.py` |
-| Trivy fs | Repository filesystem | Fail on **CRITICAL** unfixed |
+| pip-audit | TensorFlow serving stack `backend/requirements.txt` | Same allowlist gate (`sca-pip-audit-runtime.json`) |
+| Trivy fs | Repository filesystem + `backend/requirements.txt` | Fail on **CRITICAL** unfixed |
+| Trivy image | `fashion-mnist-api:ci` (TensorFlow runtime image) | Fail on **CRITICAL** unfixed (`sca-runtime-image` job) |
 | OSV-Scanner | Source tree | Report artifact (inventory) |
 
 Allowlist: `security/sca-allowlist.txt` (review/expiry **2026-11-01**). Add IDs only with risk acceptance and compensating controls.
 
-Training/runtime TensorFlow is **not** installed in CI SCA. Scan `requirements.txt` before any production image that includes TensorFlow.
+Local image scan: `scripts/scan_runtime_image.sh`. Training extras in the repo-root `requirements.txt` are not installed in the serving image.
 
 ## DAST (dynamic)
 

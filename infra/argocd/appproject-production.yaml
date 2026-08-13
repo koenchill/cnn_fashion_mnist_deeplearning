@@ -1,3 +1,5 @@
+# DRAFT: do not apply until hosts, secrets, and the UI join are real.
+# See infra/DRAFT.md.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:

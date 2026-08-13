@@ -1,3 +1,4 @@
+# DRAFT: example registry and staging.yourdomain.com. Do not apply until hosts, secrets, and the UI join are real.
 replicaCount: 2
 
 image:

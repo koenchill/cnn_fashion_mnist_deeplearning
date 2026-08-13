@@ -1,3 +1,6 @@
+# DRAFT: do not apply until hosts, secrets, and the UI join are real.
+# Automated sync is disabled so this example cannot prune a live cluster.
+# See infra/DRAFT.md.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -21,9 +24,6 @@ spec:
     server: 'https://kubernetes.default.svc'
     namespace: staging
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
     syncOptions:
       - CreateNamespace=true
       - RespectIgnoreDifferences=true

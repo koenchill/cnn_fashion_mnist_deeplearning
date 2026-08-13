@@ -15,9 +15,9 @@ Active development is on **`dev`**.
 | QA tests | Done — `tests/` unit, contract, security, integration + `.github/workflows/qa.yml` |
 | AppSec gates | Done — SAST / SCA / DAST in `.github/workflows/ci-security.yml` |
 | Governance | Mapped — NIST AI RMF + selected FedRAMP-like controls (`docs/governance/`) |
-| TFLite weights | Not in git — export `backend/artifacts/model_dynamic_quant.tflite` |
-| Docker | Compose stacks under `infra/docker/` |
-| Kubernetes / Helm / Argo CD | Draft — example hosts, placeholder secrets |
+| TFLite weights | Not in git — `py -3.11 scripts/export_tflite.py` → `backend/artifacts/model_dynamic_quant.tflite` |
+| Docker | Slim serving image (`backend/requirements.txt`); Compose under `infra/docker/` |
+| Kubernetes / Helm / Argo CD | Draft — do not apply (`infra/DRAFT.md`) |
 | Terraform | Scaffold — cloud-agnostic code + `data/{dev,prod}.tfvars.json` |
 
 **Model results (from the notebook):** optimized CNN **92.94%** test accuracy. Dynamic-range INT8 TFLite **93.02%** at **0.49 MB**. Shirt is the weak class (F1 **78.8%**).
@@ -60,7 +60,8 @@ Active development is on **`dev`**.
 ├── .github/workflows/
 │   ├── qa.yml
 │   └── ci-security.yml
-├── requirements.txt
+├── backend/requirements.txt      # serving API (TensorFlow + FastAPI)
+├── requirements.txt              # notebook / training extras
 ├── requirements-test.txt
 └── README.md
 ```
@@ -69,17 +70,19 @@ The UI never loads the model. The backend never serves HTML. nginx is the only j
 
 ## Prerequisites
 
-- Python 3.10+
-- TensorFlow (notebook + backend TFLite interpreter)
+- Python **3.10–3.12** for TensorFlow (3.14 cannot install TF; on Windows use `py -3.11`)
 - Docker (recommended for nginx)
 
 ## Setup
 
+Training extras (keras-tuner, matplotlib, …) stay in the repo-root file. The API image and local serving install only `backend/requirements.txt`.
+
 ```bash
-pip install -r requirements.txt
+py -3.11 -m pip install -r backend/requirements.txt
+py -3.11 scripts/export_tflite.py
 ```
 
-Export `backend/artifacts/model_dynamic_quant.tflite` from `notebooks/train_cnn.ipynb`. `/predict` returns 500 until that file exists.
+Default export is **3 epochs** of the notebook CNN so a serving artifact exists locally. The published **92.94% / 93.02%** figures are from the 15-epoch notebook run, not this short export. `/predict` returns 500 until the `.tflite` file exists. Weights are gitignored; Compose mounts `backend/artifacts`.
 
 ## QA
 
@@ -97,7 +100,7 @@ Selected controls, not a certification or FedRAMP authorization:
 | Control | Where |
 |---------|--------|
 | SAST (Bandit + Semgrep) | `.github/workflows/ci-security.yml` |
-| SCA (pip-audit allowlist, Trivy CRITICAL, OSV) | `security/sca-allowlist.txt` |
+| SCA (pip-audit test/frontend/TF serving, Trivy fs+image CRITICAL, OSV) | `security/sca-allowlist.txt` |
 | DAST (OWASP ZAP baseline) | `scripts/start_dast_target.py` |
 | OWASP Top 10 | fail-closed CORS/auth, headers, upload bounds, rate limit |
 | Zero Trust | production `API_TOKEN`, nginx join, NetworkPolicy draft |
@@ -121,7 +124,7 @@ Local demo stays `APP_ENV=development` (anonymous `/predict`, localhost CORS). C
 Terminal 1 — backend on port 8000:
 
 ```bash
-python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+py -3.11 -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Terminal 2 — frontend on port 8001 (browser talks to the backend directly via CORS):
@@ -162,7 +165,7 @@ docker compose -f infra/docker/docker-compose.yml up --build
 
 ## Kubernetes / Helm / Argo CD
 
-Manifests under `infra/k8s`, `infra/helm`, and `infra/argocd` still describe the API only. Do not apply without replacing `yourdomain.com` and real secrets.
+**Drafts.** See [infra/DRAFT.md](infra/DRAFT.md). Manifests still describe the API only, use `yourdomain.com`, and have placeholder secrets. Do not apply until hosts, secrets, and the UI join are real. Argo CD automated sync is disabled.
 
 ## Terraform
 

@@ -6,6 +6,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCKER = ROOT / "infra" / "docker"
+SERVING_REQS = ROOT / "backend" / "requirements.txt"
+CI = ROOT / ".github" / "workflows" / "ci-security.yml"
+
+TRAINING_PACKAGES = (
+    "keras-tuner",
+    "kagglehub",
+    "matplotlib",
+    "seaborn",
+    "scikit-learn",
+    "jinja2",
+)
 
 
 def test_backend_image_copies_backend_only():
@@ -13,6 +24,18 @@ def test_backend_image_copies_backend_only():
     assert "COPY backend/ backend/" in text
     assert "frontend" not in text
     assert "backend.app.main:app" in text
+
+
+def test_backend_image_installs_serving_requirements_only():
+    dockerfile = (DOCKER / "Dockerfile").read_text(encoding="utf-8")
+    serving = SERVING_REQS.read_text(encoding="utf-8").lower()
+    assert "COPY backend/requirements.txt" in dockerfile
+    stripped = dockerfile.replace("COPY backend/requirements.txt", "")
+    assert "COPY requirements.txt" not in stripped
+    assert "tensorflow" in serving
+    for package in TRAINING_PACKAGES:
+        assert package not in dockerfile.lower()
+        assert package not in serving
 
 
 def test_frontend_image_is_slim_and_does_not_copy_model_code():
@@ -24,3 +47,12 @@ def test_frontend_image_is_slim_and_does_not_copy_model_code():
     assert "frontend.app.main:app" in text
     assert "--port" in text
     assert "8001" in text
+
+
+def test_ci_scans_tensorflow_serving_stack():
+    text = CI.read_text(encoding="utf-8")
+    assert "-r backend/requirements.txt" in text
+    assert "sca-pip-audit-runtime.json" in text
+    assert "sca-runtime-image" in text
+    assert "fashion-mnist-api:ci" in text
+    assert "trivy" in text.lower()

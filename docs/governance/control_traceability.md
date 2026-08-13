@@ -13,7 +13,7 @@ Maps implemented controls to evidence. Not a certification or ATO claim.
 | Security headers | OWASP A05 | API, UI, nginx | `tests/security/test_headers.py` |
 | Audit without pixels | AU-2 / AU-3 | `audit_predict` | code review + no image bytes in log fmt |
 | SAST | SA-11 / RA-5 | Bandit + Semgrep | `ci-security.yml` job `sast` |
-| SCA | RA-5 / A06 | pip-audit allowlist + Trivy + OSV | `security/sca-allowlist.txt` |
+| SCA | RA-5 / A06 | pip-audit allowlist + Trivy fs/image + OSV | `security/sca-allowlist.txt` |
 | DAST | SA-11 | OWASP ZAP baseline | `ci-security.yml` job `dast` |
 | Intended use | AI RMF Govern/Map | `intended_use.md` | `tests/security/test_governance_docs.py` |
 | FedRAMP alignment | mapping only | `fedramp_control_mapping.md` | claims tests |

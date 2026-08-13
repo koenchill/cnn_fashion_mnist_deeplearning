@@ -17,6 +17,9 @@ kt_tuning_dir/
 backend/artifacts/*
 !backend/artifacts/.gitkeep
 
+# Local sample images generated for demos
+samples/
+
 # AppSec scan reports
 artifacts/security/
 

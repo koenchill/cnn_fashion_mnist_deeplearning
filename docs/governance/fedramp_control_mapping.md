@@ -18,7 +18,7 @@ Use it as an engineering traceability aid.
 | AU-2 / AU-3 | Audit events / content | Predict audit: client, bytes, sanitized filename, class id | `backend/app/core/security.py` |
 | CM-2 | Baseline configuration | Golden-path folders, Terraform data split, Helm values | QA integration tests |
 | IA-2 | Identification and authentication | Workload API token (`X-API-Key` or Bearer) | `test_auth.py` |
-| RA-5 | Vulnerability monitoring | pip-audit + Trivy CRITICAL + OSV + ZAP | `ci-security.yml` |
+| RA-5 | Vulnerability monitoring | pip-audit (incl. TF serving) + Trivy fs/image CRITICAL + OSV + ZAP | `ci-security.yml` |
 | SA-11 | Developer security testing | SAST Bandit/Semgrep + pytest security suite | `ci-security.yml`, `tests/security/` |
 | SC-5 | Denial of service (partial) | Upload cap 1 MiB; rate limit; nginx `client_max_body_size 1m` | `test_upload_validation.py`, nginx tests |
 | SC-7 | Boundary protection | nginx public join; backend not published in nginx compose; NetworkPolicy draft | `test_nginx_routing.py`, `networkpolicy.yaml` |

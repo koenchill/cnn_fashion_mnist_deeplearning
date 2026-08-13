@@ -81,7 +81,7 @@ jobs:
   sca:
     name: sca
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -92,7 +92,7 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-      - name: Install test/runtime API deps + SCA tools
+      - name: Install test/frontend deps + SCA tools
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-test.txt -r frontend/requirements.txt
@@ -107,6 +107,13 @@ jobs:
             -f json -o artifacts/security/sca-pip-audit.json || true
           python scripts/check_sca_allowlist.py --report artifacts/security/sca-pip-audit.json
 
+      - name: pip-audit TensorFlow serving stack
+        run: |
+          pip-audit --progress-spinner off \
+            -r backend/requirements.txt \
+            -f json -o artifacts/security/sca-pip-audit-runtime.json || true
+          python scripts/check_sca_allowlist.py --report artifacts/security/sca-pip-audit-runtime.json
+
       - name: Trivy filesystem SCA (CRITICAL gate)
         run: |
           docker run --rm \
@@ -119,6 +126,19 @@ jobs:
               --format json \
               --output artifacts/security/sca-trivy.json \
               .
+
+      - name: Trivy filesystem SCA (TensorFlow serving requirements)
+        run: |
+          docker run --rm \
+            -v "$PWD:/work" \
+            -w /work \
+            "$TRIVY_IMAGE" fs \
+              --severity CRITICAL \
+              --ignore-unfixed \
+              --exit-code 1 \
+              --format json \
+              --output artifacts/security/sca-trivy-runtime.json \
+              backend/requirements.txt
 
       - name: OSV-Scanner SCA
         run: |
@@ -139,6 +159,39 @@ jobs:
         with:
           name: sca-reports
           path: artifacts/security/sca-*.json
+
+  sca-runtime-image:
+    name: sca-runtime-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Build TensorFlow serving image
+        run: |
+          mkdir -p artifacts/security
+          docker build -f infra/docker/Dockerfile -t fashion-mnist-api:ci .
+
+      - name: Trivy image CRITICAL (TensorFlow runtime)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD/artifacts/security:/out" \
+            "$TRIVY_IMAGE" image \
+              --severity CRITICAL \
+              --ignore-unfixed \
+              --exit-code 1 \
+              --format json \
+              --output /out/sca-trivy-runtime-image.json \
+              fashion-mnist-api:ci
+
+      - name: Upload runtime image SCA report
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: sca-runtime-image-report
+          path: artifacts/security/sca-trivy-runtime-image.json
 
   dast:
     name: dast

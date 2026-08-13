@@ -43,7 +43,8 @@ def get_interpreter():
         if not model_present:
             raise ModelUnavailableError(
                 f"Model missing at {MODEL_PATH}. "
-                "Export it from notebooks/train_cnn.ipynb into backend/artifacts/."
+                "Export it with: py -3.11 scripts/export_tflite.py "
+                "(TensorFlow needs Python 3.10–3.12)."
             )
         try:
             _interpreter = tf.lite.Interpreter(model_path=str(MODEL_PATH))

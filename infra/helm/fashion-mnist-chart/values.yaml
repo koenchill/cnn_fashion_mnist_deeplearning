@@ -1,3 +1,4 @@
+# DRAFT: example hosts and local image name. Do not apply until hosts, secrets, and the UI join are real.
 replicaCount: 3
 
 image:
