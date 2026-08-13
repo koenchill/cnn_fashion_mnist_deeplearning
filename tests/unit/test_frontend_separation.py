@@ -34,3 +34,4 @@ def test_frontend_does_not_import_backend_or_tensorflow():
     assert "import backend" not in blob
     assert "import tensorflow" not in blob
     assert "tflite" not in blob.lower()
+    assert "install_exception_handlers" in blob

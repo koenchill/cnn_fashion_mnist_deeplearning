@@ -53,6 +53,16 @@ def _env_bool(name: str, default: bool) -> bool:
     return raw.strip().lower() in _TRUE
 
 
+def _env_int(name: str, default: int) -> int:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        return int(raw.strip())
+    except ValueError as exc:
+        raise ValueError(f"{name} must be an integer") from exc
+
+
 @dataclass(frozen=True)
 class Settings:
     app_env: str
@@ -83,8 +93,8 @@ def settings_from_env() -> Settings:
         api_token=os.getenv("API_TOKEN", "").strip(),
         cors_origins=cors,
         trusted_hosts=hosts,
-        max_upload_bytes=int(os.getenv("MAX_UPLOAD_BYTES", "1048576")),
-        rate_limit_per_minute=int(os.getenv("RATE_LIMIT_PER_MINUTE", "60")),
+        max_upload_bytes=_env_int("MAX_UPLOAD_BYTES", 1_048_576),
+        rate_limit_per_minute=_env_int("RATE_LIMIT_PER_MINUTE", 60),
     )
 
 

@@ -14,7 +14,17 @@ const resultMeta = document.getElementById("result-meta");
 let selectedFile = null;
 
 function setStatus(message) {
-  statusEl.textContent = message || "";
+  if (statusEl) statusEl.textContent = message || "";
+}
+
+function formatDetail(detail) {
+  if (typeof detail === "string" && detail.trim()) return detail;
+  if (Array.isArray(detail) && detail.length) {
+    const first = detail[0];
+    if (typeof first === "string") return first;
+    if (first && typeof first.msg === "string") return first.msg;
+  }
+  return "";
 }
 
 function drawPreview(file) {
@@ -22,10 +32,21 @@ function drawPreview(file) {
   const img = new Image();
   img.onload = () => {
     const ctx = preview.getContext("2d");
+    if (!ctx) {
+      URL.revokeObjectURL(url);
+      setStatus("Preview is unavailable in this browser.");
+      return;
+    }
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, preview.width, preview.height);
     ctx.drawImage(img, 0, 0, preview.width, preview.height);
     URL.revokeObjectURL(url);
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    selectedFile = null;
+    predictBtn.disabled = true;
+    setStatus("Could not preview that file.");
   };
   img.src = url;
 }
@@ -61,7 +82,7 @@ document.querySelector(".drop").addEventListener("drop", (event) => {
 predictBtn.addEventListener("click", async () => {
   if (!selectedFile) return;
   predictBtn.disabled = true;
-    setStatus(`Calling backend at ${apiBase}/predict …`);
+  setStatus(`Calling backend at ${apiBase}/predict …`);
   resultEl.hidden = true;
 
   const body = new FormData();
@@ -74,7 +95,10 @@ predictBtn.addEventListener("click", async () => {
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(payload.detail || `Request failed (${response.status})`);
+      throw new Error(formatDetail(payload.detail) || `Request failed (${response.status})`);
+    }
+    if (typeof payload.prediction !== "string" || typeof payload.class_id !== "number") {
+      throw new Error("Backend returned an incomplete prediction.");
     }
     const percent = Math.round((payload.confidence ?? 0) * 1000) / 10;
     resultLabel.textContent = payload.prediction;

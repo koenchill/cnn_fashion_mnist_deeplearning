@@ -24,6 +24,7 @@ def test_predict_rejects_non_image_payload():
 def test_predict_requires_file_field():
     response = client.post("/predict")
     assert response.status_code == 422
+    assert response.json()["detail"] == "Missing or invalid request fields"
 
 
 def test_predict_rejects_empty_upload():

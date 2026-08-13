@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from frontend.app.main import app
+from frontend.app.main import app, templates
 
 client = TestClient(app)
 
@@ -34,4 +34,17 @@ def test_static_assets_are_served():
     assert css.status_code == 200
     assert js.status_code == 200
     assert "${apiBase}/predict" in js.text
+    assert "function formatDetail" in js.text
     assert "backend.app" not in js.text
+
+
+def test_index_template_failure_does_not_leak(monkeypatch):
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("secret /etc/passwd leaked")
+
+    monkeypatch.setattr(templates, "TemplateResponse", boom)
+    response = client.get("/")
+    assert response.status_code == 500
+    assert response.text == "Internal server error"
+    assert "passwd" not in response.text
+    assert response.headers["X-Content-Type-Options"] == "nosniff"

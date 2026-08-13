@@ -55,8 +55,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allowlist", type=Path, default=DEFAULT_ALLOWLIST)
     args = parser.parse_args(argv)
 
-    payload = json.loads(args.report.read_text(encoding="utf-8"))
-    allow = load_allowlist(args.allowlist)
+    if not args.report.is_file():
+        print(f"SCA report not found: {args.report}", file=sys.stderr)
+        return 2
+    if not args.allowlist.is_file():
+        print(f"SCA allowlist not found: {args.allowlist}", file=sys.stderr)
+        return 2
+    try:
+        payload = json.loads(args.report.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        print(f"SCA report is not valid JSON: {exc}", file=sys.stderr)
+        return 2
+    try:
+        allow = load_allowlist(args.allowlist)
+    except OSError as exc:
+        print(f"Failed to read SCA allowlist: {exc}", file=sys.stderr)
+        return 2
     findings = findings_from_pip_audit(payload)
     unexpected = [(pkg, vid, fix) for pkg, vid, fix in findings if vid not in allow]
 

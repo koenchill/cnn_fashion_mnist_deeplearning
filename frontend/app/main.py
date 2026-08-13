@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from frontend.app.core.config import API_BROWSER_BASE, STATIC_DIR, TEMPLATES_DIR
+from frontend.app.core.errors import install_exception_handlers, logger as error_logger
 from frontend.app.core.security import SecurityHeadersMiddleware
 
 app = FastAPI(title="Fashion-MNIST Classifier UI", version="1.0.0")
 app.add_middleware(SecurityHeadersMiddleware)
+install_exception_handlers(app)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
@@ -23,8 +25,12 @@ def health_check():
 
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="index.html",
-        context={"api_browser_base": API_BROWSER_BASE},
-    )
+    try:
+        return templates.TemplateResponse(
+            request=request,
+            name="index.html",
+            context={"api_browser_base": API_BROWSER_BASE},
+        )
+    except Exception:
+        error_logger.exception("unhandled_index_error")
+        return PlainTextResponse("Internal server error", status_code=500)

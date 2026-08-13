@@ -6,17 +6,25 @@ import hmac
 import logging
 import threading
 import time
-from collections.abc import Callable
 
 from fastapi import HTTPException, Request
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import Response
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from backend.app.core.config import Settings, get_settings
 
 logger = logging.getLogger("fashion_mnist.audit")
 
 API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+
+_SECURITY_HEADERS = (
+    ("X-Content-Type-Options", "nosniff"),
+    ("X-Frame-Options", "DENY"),
+    ("Referrer-Policy", "no-referrer"),
+    ("Permissions-Policy", "camera=(), microphone=(), geolocation=()"),
+    ("X-DNS-Prefetch-Control", "off"),
+    ("Cache-Control", "no-store"),
+)
 
 
 class RateLimiter:
@@ -64,8 +72,17 @@ def require_predict_auth(request: Request, settings: Settings | None = None) -> 
         return
     offered = extract_api_token(request)
     expected = cfg.api_token
-    if not expected or not offered or not hmac.compare_digest(offered, expected):
+    if not _tokens_match(offered, expected):
         raise HTTPException(status_code=401, detail="Authentication required")
+
+
+def _tokens_match(offered: str, expected: str) -> bool:
+    if not offered or not expected:
+        return False
+    try:
+        return hmac.compare_digest(offered, expected)
+    except (TypeError, ValueError):
+        return False
 
 
 def enforce_predict_rate_limit(request: Request, settings: Settings | None = None) -> None:
@@ -85,21 +102,24 @@ def audit_predict(*, client: str, filename: str, size: int, class_id: int | None
     )
 
 
-class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app, csp: str = API_CSP) -> None:
-        super().__init__(app)
+class SecurityHeadersMiddleware:
+    """Pure ASGI wrapper so FastAPI exception handlers still run (no BaseHTTPMiddleware)."""
+
+    def __init__(self, app: ASGIApp, csp: str = API_CSP) -> None:
+        self.app = app
         self.csp = csp
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        response = await call_next(request)
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Referrer-Policy", "no-referrer")
-        response.headers.setdefault(
-            "Permissions-Policy",
-            "camera=(), microphone=(), geolocation=()",
-        )
-        response.headers.setdefault("X-DNS-Prefetch-Control", "off")
-        response.headers.setdefault("Cache-Control", "no-store")
-        response.headers.setdefault("Content-Security-Policy", self.csp)
-        return response
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(raw=message.setdefault("headers", []))
+                for name, value in _SECURITY_HEADERS:
+                    headers.setdefault(name, value)
+                headers.setdefault("Content-Security-Policy", self.csp)
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)

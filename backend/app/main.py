@@ -2,12 +2,21 @@
 
 from __future__ import annotations
 
+from typing import NoReturn
+
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from PIL import UnidentifiedImageError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend.app.core.config import MODEL_PATH, get_settings
+from backend.app.core.errors import (
+    InferenceError,
+    InvalidImageError,
+    ModelUnavailableError,
+    install_exception_handlers,
+    logger as error_logger,
+    public_detail,
+)
 from backend.app.core.security import (
     SecurityHeadersMiddleware,
     audit_predict,
@@ -16,6 +25,18 @@ from backend.app.core.security import (
 )
 from backend.app.core.uploads import validate_upload
 from backend.app.services.inference import predict_bytes
+
+
+def _raise_predict_error(
+    *,
+    client: str,
+    filename: str,
+    size: int,
+    status_code: int,
+    detail: str,
+) -> NoReturn:
+    audit_predict(client=client, filename=filename, size=size, class_id=None)
+    raise HTTPException(status_code=status_code, detail=detail)
 
 
 def create_app() -> FastAPI:
@@ -36,12 +57,20 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST"],
         allow_headers=["Authorization", "Content-Type", "X-API-Key"],
     )
+    install_exception_handlers(application)
 
     @application.get("/health")
     def health_check():
+        try:
+            model_loaded = MODEL_PATH.exists()
+        except OSError:
+            model_loaded = False
+        except Exception:
+            error_logger.exception("unhandled_health_error")
+            raise HTTPException(status_code=500, detail="Internal server error") from None
         return {
             "status": "healthy",
-            "model_loaded": MODEL_PATH.exists(),
+            "model_loaded": model_loaded,
             "model_path": MODEL_PATH.name,
         }
 
@@ -50,25 +79,72 @@ def create_app() -> FastAPI:
         cfg = get_settings()
         require_predict_auth(request, cfg)
         enforce_predict_rate_limit(request, cfg)
-        file_bytes = await file.read()
+
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                declared_size = int(content_length)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail="Invalid Content-Length") from exc
+            if declared_size < 0:
+                raise HTTPException(status_code=400, detail="Invalid Content-Length")
+            if declared_size > cfg.max_upload_bytes + 4096:
+                raise HTTPException(status_code=413, detail="Upload too large")
+
+        try:
+            file_bytes = await file.read()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Failed to read upload") from exc
+
         filename = validate_upload(file, file_bytes, cfg)
         client = request.client.host if request.client else "unknown"
         try:
             result = predict_bytes(file_bytes)
-        except FileNotFoundError as exc:
-            audit_predict(client=client, filename=filename, size=len(file_bytes), class_id=None)
-            detail = "Model unavailable" if cfg.is_production else str(exc)
-            raise HTTPException(status_code=500, detail=detail) from exc
-        except ModuleNotFoundError as exc:
-            audit_predict(client=client, filename=filename, size=len(file_bytes), class_id=None)
-            raise HTTPException(
+        except ModelUnavailableError as exc:
+            _raise_predict_error(
+                client=client,
+                filename=filename,
+                size=len(file_bytes),
                 status_code=500,
-                detail="TensorFlow is required for TFLite inference.",
-            ) from exc
-        except (UnidentifiedImageError, OSError, ValueError) as exc:
-            audit_predict(client=client, filename=filename, size=len(file_bytes), class_id=None)
-            detail = "Invalid image format" if cfg.is_production else f"Invalid image format: {exc}"
-            raise HTTPException(status_code=400, detail=detail) from exc
+                detail=public_detail(
+                    production=cfg.is_production,
+                    public="Model unavailable",
+                    debug=str(exc),
+                ),
+            )
+        except InvalidImageError as exc:
+            _raise_predict_error(
+                client=client,
+                filename=filename,
+                size=len(file_bytes),
+                status_code=400,
+                detail=public_detail(
+                    production=cfg.is_production,
+                    public="Invalid image format",
+                    debug=f"Invalid image format: {exc}",
+                ),
+            )
+        except InferenceError as exc:
+            _raise_predict_error(
+                client=client,
+                filename=filename,
+                size=len(file_bytes),
+                status_code=500,
+                detail=public_detail(
+                    production=cfg.is_production,
+                    public="Inference failed",
+                    debug=str(exc),
+                ),
+            )
+        except Exception:
+            error_logger.exception("unhandled_predict_error")
+            _raise_predict_error(
+                client=client,
+                filename=filename,
+                size=len(file_bytes),
+                status_code=500,
+                detail="Internal server error",
+            )
 
         result["filename"] = filename
         audit_predict(
