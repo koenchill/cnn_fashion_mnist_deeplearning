@@ -1,6 +1,8 @@
 replicaCount: int(min=1)
 
 image: include('image_spec')
+imagePullSecrets: list(include('pull_secret_spec'), required=False)
+priorityClassName: str(required=False)
 env: include('env_spec')
 resources: include('resources_spec')
 service: include('service_spec')
@@ -12,6 +14,7 @@ model: include('model_spec')
 networkPolicy: include('network_policy_spec')
 podDisruptionBudget: include('pdb_spec', required=False)
 resourceQuota: include('resource_quota_spec', required=False)
+serviceMonitor: include('service_monitor_spec', required=False)
 mtls: include('mtls_spec')
 
 ---
@@ -20,6 +23,9 @@ image_spec:
   pullPolicy: enum('Always', 'Never', 'IfNotPresent')
   tag: str()
   digest: str(required=False)
+
+pull_secret_spec:
+  name: str()
 
 env_spec:
   modelPath: str()
@@ -107,6 +113,9 @@ resource_quota_spec:
   requestsMemory: str()
   limitsCpu: str()
   limitsMemory: str()
+
+service_monitor_spec:
+  enabled: bool()
 
 mtls_spec:
   enabled: bool()

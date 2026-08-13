@@ -24,6 +24,14 @@ def health_check():
     return {"status": "healthy"}
 
 
+@app.get("/metrics")
+def metrics():
+    return PlainTextResponse(
+        "fashion_mnist_up 1\n",
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+    )
+
+
 @app.get("/api/health")
 async def proxy_api_health(request: Request):
     return await forward(request, "/health", inject_token=False)

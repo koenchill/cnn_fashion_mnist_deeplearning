@@ -6,6 +6,7 @@ from typing import NoReturn
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend.app.core.config import get_settings
@@ -72,6 +73,14 @@ def create_app() -> FastAPI:
     def health_check():
         """Liveness: process is up. Does not load TFLite (use GET /ready)."""
         return {"status": "healthy"}
+
+    @application.get("/metrics")
+    def metrics():
+        """Process up-gauge only. Not a full metrics program."""
+        return PlainTextResponse(
+            "fashion_mnist_up 1\n",
+            media_type="text/plain; version=0.0.4; charset=utf-8",
+        )
 
     @application.get("/ready")
     def ready_check():

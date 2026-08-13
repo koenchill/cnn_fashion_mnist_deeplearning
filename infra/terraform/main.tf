@@ -187,10 +187,47 @@ resource "aws_iam_role_policy" "api_irsa_model" {
   })
 }
 
+data "aws_iam_policy_document" "kms_logs" {
+  count = local.enable_aws
+  statement {
+    sid    = "EnableRootAccount"
+    effect = "Allow"
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${data.aws_caller_identity.current[0].account_id}:root"]
+    }
+    actions   = ["kms:*"]
+    resources = ["*"]
+  }
+  statement {
+    sid    = "AllowCloudWatchLogs"
+    effect = "Allow"
+    principals {
+      type        = "Service"
+      identifiers = ["logs.${var.region}.amazonaws.com"]
+    }
+    actions = [
+      "kms:Encrypt",
+      "kms:Decrypt",
+      "kms:ReEncrypt*",
+      "kms:GenerateDataKey*",
+      "kms:DescribeKey",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_kms_key_policy" "platform" {
+  count  = local.enable_aws
+  key_id = module.kms[0].key_id
+  policy = data.aws_iam_policy_document.kms_logs[0].json
+}
+
 resource "aws_cloudwatch_log_group" "backend" {
   count             = local.enable_aws
   name              = "/fashion-mnist/${var.environment}/backend"
   retention_in_days = 30
+  kms_key_id        = module.kms[0].key_arn
   tags              = merge(local.tags, { Component = "backend" })
 }
 
@@ -198,7 +235,17 @@ resource "aws_cloudwatch_log_group" "frontend" {
   count             = local.enable_aws
   name              = "/fashion-mnist/${var.environment}/frontend"
   retention_in_days = 30
+  kms_key_id        = module.kms[0].key_arn
   tags              = merge(local.tags, { Component = "frontend" })
+}
+
+resource "aws_vpc_endpoint" "s3_models" {
+  count             = local.enable_aws
+  vpc_id            = module.network[0].vpc_id
+  service_name      = "com.amazonaws.${var.region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = module.network[0].private_route_table_ids
+  tags              = merge(local.tags, { Component = "backend" })
 }
 
 module "iam_github_oidc" {

@@ -36,6 +36,7 @@ spec:
     spec:
       serviceAccountName: fashion-mnist-api
       automountServiceAccountToken: false
+      priorityClassName: fashion-mnist
       terminationGracePeriodSeconds: 30
       topologySpreadConstraints:
       - maxSkew: 1
@@ -151,7 +152,8 @@ spec:
   selector:
     app: fashion-mnist-api
   ports:
-  - port: 80
+  - name: http
+    port: 80
     targetPort: 8000
     protocol: TCP
 ---
@@ -175,6 +177,7 @@ spec:
     spec:
       serviceAccountName: fashion-mnist-frontend
       automountServiceAccountToken: false
+      priorityClassName: fashion-mnist
       terminationGracePeriodSeconds: 30
       topologySpreadConstraints:
       - maxSkew: 1
@@ -278,7 +281,8 @@ spec:
   selector:
     app: fashion-mnist-frontend
   ports:
-  - port: 80
+  - name: http
+    port: 80
     targetPort: 8001
     protocol: TCP
 ---

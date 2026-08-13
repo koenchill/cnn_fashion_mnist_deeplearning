@@ -193,7 +193,7 @@ docker compose -f infra/docker/docker-compose.yml up --build
 
 ## Kubernetes / Helm / Argo CD
 
-**Drafts.** See [infra/DRAFT.md](infra/DRAFT.md). Raw `infra/k8s` is production-shaped (fail-closed, non-root, mandatory `API_TOKEN`, restricted namespace PSS, frontend NetworkPolicy). Helm default values stay development for CI lint; `values-production.yaml` is fail-closed. Staging/prod values can set `model.fetchFromS3: true` plus an IRSA annotation so an init container copies the gitignored `.tflite` from the Terraform models bucket. Falco rules and Kyverno stay draft. Do not apply until hosts, secrets, unique bucket names, and DNS are real. Argo CD automated sync is off.
+**Drafts.** See [infra/DRAFT.md](infra/DRAFT.md). Account-gated leftovers: [remaining work](docs/governance/remaining_work.md). Raw `infra/k8s` is production-shaped (fail-closed, non-root, mandatory `API_TOKEN`, restricted namespace PSS, frontend NetworkPolicy). Helm default values stay development for CI lint; `values-production.yaml` is fail-closed. Staging/prod values can set `model.fetchFromS3: true` plus an IRSA annotation so an init container copies the gitignored `.tflite` from the Terraform models bucket. Falco rules and Kyverno stay draft. Do not apply until hosts, secrets, unique bucket names, and DNS are real. Argo CD automated sync is off.
 
 ## Terraform
 

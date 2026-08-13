@@ -21,6 +21,13 @@ spec:
       {{- if .Values.serviceAccount.create }}
       serviceAccountName: {{ .Values.serviceAccount.name }}
       {{- end }}
+      {{- if .Values.priorityClassName }}
+      priorityClassName: {{ .Values.priorityClassName | quote }}
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- include "fashion-mnist.podPlacement" (include "fashion-mnist.backendSelectorLabels" .) | nindent 6 }}
       securityContext:
         {{- if not .Values.model.fetchFromS3 }}
@@ -52,7 +59,7 @@ spec:
       containers:
         - name: {{ .Chart.Name }}
           image: {{ include "fashion-mnist.imageRef" .Values.image | quote }}
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          imagePullPolicy: {{ include "fashion-mnist.pullPolicy" .Values.image }}
           securityContext:
             {{- include "fashion-mnist.containerSecurityContext" . | nindent 12 }}
           ports:

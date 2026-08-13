@@ -20,6 +20,13 @@ spec:
       serviceAccountName: {{ .Values.frontend.serviceAccount.name }}
       {{- end }}
       automountServiceAccountToken: false
+      {{- if .Values.priorityClassName }}
+      priorityClassName: {{ .Values.priorityClassName | quote }}
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- include "fashion-mnist.podPlacement" (include "fashion-mnist.frontendSelectorLabels" .) | nindent 6 }}
       securityContext:
         runAsNonRoot: true
@@ -31,7 +38,7 @@ spec:
       containers:
         - name: frontend
           image: {{ include "fashion-mnist.imageRef" .Values.frontend.image | quote }}
-          imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}
+          imagePullPolicy: {{ include "fashion-mnist.pullPolicy" .Values.frontend.image }}
           securityContext:
             {{- include "fashion-mnist.containerSecurityContext" . | nindent 12 }}
           ports:
@@ -52,6 +59,8 @@ spec:
               value: {{ .Values.env.maxUploadBytes | quote }}
             - name: RATE_LIMIT_PER_MINUTE
               value: {{ .Values.env.rateLimitPerMinute | quote }}
+            - name: TRUST_FORWARDED_CLIENT
+              value: {{ .Values.env.trustForwardedClient | default "true" | quote }}
             - name: API_TOKEN
               valueFrom:
                 secretKeyRef:

@@ -7,6 +7,9 @@ image:
   tag: "v1"
   digest: ""
 
+imagePullSecrets: []
+priorityClassName: ""
+
 env:
   modelPath: "model_dynamic_quant.tflite"
   workers: "2"
@@ -113,6 +116,9 @@ resourceQuota:
   requestsMemory: 12Gi
   limitsCpu: "12"
   limitsMemory: 24Gi
+
+serviceMonitor:
+  enabled: true
 
 mtls:
   enabled: false

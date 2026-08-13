@@ -51,6 +51,10 @@ app.kubernetes.io/component: frontend
 {{- end -}}
 {{- end }}
 
+{{- define "fashion-mnist.pullPolicy" -}}
+{{- if and .digest (ne .digest "") -}}Always{{- else -}}{{ .pullPolicy }}{{- end -}}
+{{- end }}
+
 {{- define "fashion-mnist.podPlacement" -}}
 terminationGracePeriodSeconds: 30
 topologySpreadConstraints:

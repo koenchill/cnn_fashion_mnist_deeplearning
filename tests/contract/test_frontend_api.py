@@ -15,6 +15,13 @@ def test_frontend_health_status_only():
     assert response.json() == {"status": "healthy"}
 
 
+def test_frontend_metrics_exposes_up_gauge_only():
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert "fashion_mnist_up 1" in response.text
+    assert "API_TOKEN" not in response.text
+
+
 def test_index_injects_nginx_api_prefix():
     response = client.get("/")
     assert response.status_code == 200

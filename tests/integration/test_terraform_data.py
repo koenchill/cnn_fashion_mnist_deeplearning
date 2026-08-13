@@ -97,5 +97,14 @@ def test_aws_encryption_and_tls_only_s3_are_declared():
     assert "aws:kms" in main
     assert "aws_s3_bucket_policy" in main
     assert "aws:SecureTransport" in main
+    assert "aws_vpc_endpoint" in main
+    assert "com.amazonaws." in main
+    assert "kms_key_id" in main
+    assert "aws_kms_key_policy" in main
+    network = (TF / "modules" / "network" / "main.tf").read_text(encoding="utf-8")
+    assert "aws_flow_log" in network
+    assert "private_route_table_ids" in (TF / "modules" / "network" / "outputs.tf").read_text(
+        encoding="utf-8"
+    )
 
 

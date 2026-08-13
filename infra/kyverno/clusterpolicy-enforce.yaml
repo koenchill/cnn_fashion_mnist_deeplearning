@@ -1,0 +1,84 @@
+# DRAFT: do not apply until a cluster and policy engine exist.
+# Enforce copy of infra/kyverno/clusterpolicy.yaml. Keep Audit until reviewed.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: fashion-mnist-pod-hardening-enforce
+  annotations:
+    policies.kyverno.io/title: Fashion-MNIST pod hardening (Enforce)
+    policies.kyverno.io/category: Pod Security
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: require-non-root
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: fashion-mnist-chart
+      validate:
+        message: Containers must set runAsNonRoot and drop ALL capabilities.
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  runAsNonRoot: true
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop:
+                      - ALL
+    - name: require-seccomp-runtime-default
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: fashion-mnist-chart
+      validate:
+        message: Pods must set seccompProfile RuntimeDefault.
+        pattern:
+          spec:
+            securityContext:
+              seccompProfile:
+                type: RuntimeDefault
+    - name: deny-latest-tag
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: fashion-mnist-chart
+      validate:
+        message: Do not deploy the mutable :latest tag. Prefer a digest.
+        foreach:
+          - list: "request.object.spec.containers[]"
+            deny:
+              conditions:
+                any:
+                  - key: "{{ element.image }}"
+                    operator: Equals
+                    value: "*:latest"
+    - name: deny-privileged
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        message: Privileged containers are not allowed.
+        deny:
+          conditions:
+            any:
+              - key: "{{ request.object.spec.containers[].securityContext.privileged || `[]` }}"
+                operator: AnyIn
+                value:
+                  - true

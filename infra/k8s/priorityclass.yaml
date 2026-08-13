@@ -1,0 +1,10 @@
+# DRAFT: do not apply until hosts, secrets, and DNS are real.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: fashion-mnist
+  labels:
+    app.kubernetes.io/name: fashion-mnist
+value: 1000
+globalDefault: false
+description: Fashion-MNIST API and frontend above best-effort batch work.

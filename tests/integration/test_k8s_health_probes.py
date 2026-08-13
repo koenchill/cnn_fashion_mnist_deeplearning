@@ -16,6 +16,8 @@ def test_k8s_deployment_probes_health_on_api_port():
     assert "topologySpreadConstraints:" in text
     assert "podAntiAffinity:" in text
     assert "ssl-redirect" in text
+    assert "priorityClassName: fashion-mnist" in text
+    assert "name: http" in text
     live = text.index("livenessProbe:")
     ready = text.index("readinessProbe:")
     assert text.find("path: /health", live, ready) != -1
@@ -81,6 +83,9 @@ def test_gitops_manifests_are_marked_draft():
         ROOT / "infra" / "k8s" / "resourcequota.yaml",
         ROOT / "infra" / "k8s" / "pdb.yaml",
         ROOT / "infra" / "github" / "workflows" / "scorecard.yml",
+        ROOT / "infra" / "kyverno" / "clusterpolicy-enforce.yaml",
+        ROOT / "infra" / "k8s" / "priorityclass.yaml",
+        ROOT / "infra" / "k8s" / "servicemonitor.yaml",
     )
     for path in paths:
         text = path.read_text(encoding="utf-8")
@@ -112,6 +117,15 @@ def test_helm_chart_joins_frontend_and_backend():
     assert "path: /ready" in backend
     assert "startupProbe" in backend
     assert "podPlacement" in backend
+    assert "fashion-mnist.pullPolicy" in backend
+    assert "imagePullSecrets" in backend
+    assert "kind: ServiceMonitor" in (chart / "templates" / "servicemonitor.yaml").read_text(
+        encoding="utf-8"
+    )
+    enforce = (ROOT / "infra" / "kyverno" / "clusterpolicy-enforce.yaml").read_text(
+        encoding="utf-8"
+    )
+    assert "validationFailureAction: Enforce" in enforce
     assert "ssl-redirect" in values
     assert "fetch-tflite" in backend
     assert "s3://" in backend

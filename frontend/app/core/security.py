@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import os
 import re
 import threading
@@ -64,11 +65,58 @@ def reset_rate_limiter() -> None:
     _rate_limiter.reset()
 
 
+_DEFAULT_TRUSTED_PROXIES = (
+    "127.0.0.1/32",
+    "::1/128",
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "testserver",
+    "localhost",
+)
+
+
+def _parse_csv(raw: str | None) -> tuple[str, ...]:
+    if not raw:
+        return ()
+    return tuple(part.strip() for part in raw.split(",") if part.strip())
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _peer_is_trusted(peer: str, trusted: tuple[str, ...]) -> bool:
+    if peer in trusted:
+        return True
+    try:
+        ip = ipaddress.ip_address(peer)
+    except ValueError:
+        return False
+    for item in trusted:
+        try:
+            if ip in ipaddress.ip_network(item, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def client_rate_limit_key(request: Request) -> str:
+    peer = request.client.host if request.client else "unknown"
+    trusted = _parse_csv(os.getenv("TRUSTED_PROXY_CIDRS")) or _DEFAULT_TRUSTED_PROXIES
+    if _env_bool("TRUST_FORWARDED_CLIENT", default=True) and _peer_is_trusted(peer, trusted):
+        forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        real_ip = request.headers.get("x-real-ip", "").strip()
+        return forwarded or real_ip or peer
+    return peer
+
+
 def _rate_limit_key(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    if forwarded:
-        return forwarded
-    return request.client.host if request.client else "unknown"
+    return client_rate_limit_key(request)
 
 
 def enforce_predict_rate_limit(request: Request) -> None:

@@ -23,6 +23,14 @@ def test_health_reports_status_only(client: TestClient):
     assert body == {"status": "healthy"}
 
 
+def test_metrics_exposes_up_gauge_only(client: TestClient):
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert "fashion_mnist_up 1" in response.text
+    assert "tflite" not in response.text.lower()
+    assert "passwd" not in response.text.lower()
+
+
 def test_ready_without_interpreter_is_503(client: TestClient):
     response = client.get("/ready")
     assert response.status_code == 503

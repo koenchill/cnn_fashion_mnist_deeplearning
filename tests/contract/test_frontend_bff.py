@@ -8,7 +8,9 @@ import hmac
 import pytest
 from fastapi.testclient import TestClient
 
-from frontend.app.core.security import reset_rate_limiter
+from starlette.requests import Request
+
+from frontend.app.core.security import client_rate_limit_key, reset_rate_limiter
 from frontend.app.main import app
 from tests.conftest import png_bytes
 
@@ -118,6 +120,25 @@ def test_bff_predict_rate_limit_returns_429(monkeypatch: pytest.MonkeyPatch):
     blocked = client.post("/api/predict", files=files)
     assert blocked.status_code == 429
     assert blocked.json()["detail"] == "Rate limit exceeded"
+
+
+def test_bff_rate_limit_ignores_xff_from_untrusted_peer(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("TRUST_FORWARDED_CLIENT", "true")
+    monkeypatch.setenv("TRUSTED_PROXY_CIDRS", "10.0.0.0/8")
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/api/predict",
+        "raw_path": b"/api/predict",
+        "query_string": b"",
+        "headers": [(b"x-forwarded-for", b"203.0.113.10")],
+        "client": ("198.51.100.20", 12345),
+        "server": ("testserver", 80),
+    }
+    assert client_rate_limit_key(Request(scope)) == "198.51.100.20"
 
 
 def test_bff_health_does_not_send_token(monkeypatch: pytest.MonkeyPatch):

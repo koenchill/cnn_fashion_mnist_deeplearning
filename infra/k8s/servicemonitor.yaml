@@ -1,0 +1,31 @@
+# DRAFT: do not apply until Prometheus Operator exists.
+# Scrapes the process up-gauge only. Not a metrics program or ATO control.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: fashion-mnist-api
+  labels:
+    app: fashion-mnist-api
+spec:
+  selector:
+    matchLabels:
+      app: fashion-mnist-api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: fashion-mnist-frontend
+  labels:
+    app: fashion-mnist-frontend
+spec:
+  selector:
+    matchLabels:
+      app: fashion-mnist-frontend
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s

@@ -18,6 +18,8 @@ REQUIRED = [
     "control_traceability.md",
     "risk_register.md",
     "branch_protection.md",
+    "remaining_work.md",
+    "residual_risk_acceptance.md",
 ]
 
 
