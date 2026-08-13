@@ -56,3 +56,11 @@ def test_ci_scans_tensorflow_serving_stack():
     assert "sca-runtime-image" in text
     assert "fashion-mnist-api:ci" in text
     assert "trivy" in text.lower()
+
+
+def test_qa_workflow_pins_actions_by_sha():
+    text = (ROOT / ".github" / "workflows" / "qa.yml").read_text(encoding="utf-8")
+    assert "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683" in text
+    assert "actions/setup-python@8d9ed9ac5c53483de85588cdf95a591a75ab9f55" in text
+    assert "actions/checkout@v4" not in text
+    assert "actions/setup-python@v5" not in text
