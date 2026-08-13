@@ -23,6 +23,20 @@ def _production_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     return TestClient(create_app())
 
 
+def test_health_allows_compose_bff_host():
+    reset_settings()
+    client = TestClient(create_app())
+    response = client.get("/health", headers={"Host": "fashion-mnist-api"})
+    assert response.status_code == 200
+
+
+def test_health_rejects_unknown_host():
+    reset_settings()
+    client = TestClient(create_app())
+    response = client.get("/health", headers={"Host": "evil.example"})
+    assert response.status_code == 400
+
+
 def test_production_health_is_public(monkeypatch: pytest.MonkeyPatch):
     client = _production_client(monkeypatch)
     response = client.get("/health")

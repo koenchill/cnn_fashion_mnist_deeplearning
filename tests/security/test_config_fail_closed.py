@@ -16,6 +16,8 @@ def test_development_defaults_allow_local_demo():
     assert settings.trust_forwarded_client is True
     assert "*" not in settings.cors_origins
     assert settings.max_upload_bytes == 1_048_576
+    assert "fashion-mnist-api" in settings.trusted_hosts
+    assert "*" not in settings.trusted_hosts
 
 
 def test_production_rejects_missing_workload_id(monkeypatch: pytest.MonkeyPatch):

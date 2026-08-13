@@ -63,6 +63,18 @@ def test_frontend_image_is_slim_and_does_not_copy_model_code():
     assert "python:3.10-slim@sha256:" in text
 
 
+def test_serving_requirement_floors_cover_osv_high_critical():
+    serving = SERVING_REQS.read_text(encoding="utf-8")
+    test_reqs = (ROOT / "requirements-test.txt").read_text(encoding="utf-8")
+    frontend = (ROOT / "frontend" / "requirements.txt").read_text(encoding="utf-8")
+    assert "Pillow>=12.3.0" in serving
+    assert "python-multipart>=0.0.32" in serving
+    assert "h11>=0.16.0" in serving
+    assert "Pillow>=12.3.0" in test_reqs
+    assert "python-multipart>=0.0.32" in test_reqs
+    assert "h11>=0.16.0" in frontend
+
+
 def test_ci_scans_tflite_serving_stack():
     text = CI.read_text(encoding="utf-8")
     assert "-r backend/requirements.txt" in text
@@ -74,6 +86,9 @@ def test_ci_scans_tflite_serving_stack():
     assert "join-smoke" in text
     assert "dast-production" in text
     assert "check_osv_severity.py" in text
+    assert "-L /src/backend/requirements.txt" in text
+    assert "-L /src/frontend/requirements.txt" in text
+    assert "-L /src/requirements-test.txt" in text
     assert "trivy" in text.lower()
     assert "sbom-api.cdx.json" in text
     assert "sbom-frontend.cdx.json" in text

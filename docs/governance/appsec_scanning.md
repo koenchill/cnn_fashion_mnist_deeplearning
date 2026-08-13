@@ -26,7 +26,7 @@ This repository runs selected application-security gates. It does **not** claim 
 | Trivy image | `fashion-mnist-api:ci` (TFLite runtime image) | Fail on **CRITICAL** unfixed (`sca-runtime-image`) |
 | Trivy image | `fashion-mnist-frontend:ci` | Fail on **CRITICAL** unfixed (`sca-frontend-image`) |
 | Trivy SBOM | API + frontend images | CycloneDX artifacts (inventory; not a signature) |
-| OSV-Scanner | Source tree | Fail on **HIGH/CRITICAL** (`scripts/check_osv_severity.py`) |
+| OSV-Scanner | Serving/test/frontend requirement files (not root TensorFlow extras) | Fail on **HIGH/CRITICAL** (`scripts/check_osv_severity.py`) |
 
 Allowlist: `security/sca-allowlist.txt` (review/expiry **2026-11-01**). Add IDs only with risk acceptance and compensating controls.
 

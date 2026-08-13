@@ -94,7 +94,7 @@ spec:
         - name: CORS_ORIGINS
           value: "https://yourdomain.com"
         - name: TRUSTED_HOSTS
-          value: "yourdomain.com,www.yourdomain.com"
+          value: "yourdomain.com,www.yourdomain.com,fashion-mnist-service"
         - name: EXPECTED_WORKLOAD_ID
           value: "fashion-mnist-frontend"
         - name: TRUST_FORWARDED_CLIENT

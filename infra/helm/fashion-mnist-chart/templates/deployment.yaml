@@ -85,7 +85,7 @@ spec:
             - name: CORS_ORIGINS
               value: {{ .Values.env.corsOrigins | quote }}
             - name: TRUSTED_HOSTS
-              value: {{ .Values.env.trustedHosts | quote }}
+              value: {{ printf "%s,%s" .Values.env.trustedHosts (include "fashion-mnist.fullname" .) | quote }}
             - name: EXPECTED_WORKLOAD_ID
               value: {{ .Values.env.expectedWorkloadId | quote }}
             - name: TRUST_FORWARDED_CLIENT

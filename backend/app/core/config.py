@@ -37,7 +37,8 @@ CLASS_NAMES = [
 
 _TRUE = {"1", "true", "yes", "on"}
 _DEFAULT_DEV_CORS = ("http://127.0.0.1:8001", "http://localhost:8001")
-_DEFAULT_DEV_HOSTS = ("localhost", "127.0.0.1", "testserver")
+# Include the Compose service DNS the BFF uses (httpx sets Host from BACKEND_BASE).
+_DEFAULT_DEV_HOSTS = ("localhost", "127.0.0.1", "testserver", "fashion-mnist-api")
 _DEFAULT_TRUSTED_PROXIES = (
     "127.0.0.1/32",
     "::1/128",

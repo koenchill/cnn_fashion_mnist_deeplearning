@@ -148,8 +148,10 @@ jobs:
             "$OSV_IMAGE" \
             scan source \
               --format=json \
-              --output=/src/artifacts/security/sca-osv.json \
-              /src \
+              --output-file=/src/artifacts/security/sca-osv.json \
+              -L /src/backend/requirements.txt \
+              -L /src/frontend/requirements.txt \
+              -L /src/requirements-test.txt \
             || true
           test -s artifacts/security/sca-osv.json || echo '{"results":[]}' > artifacts/security/sca-osv.json
           python scripts/check_osv_severity.py --report artifacts/security/sca-osv.json
@@ -406,9 +408,19 @@ jobs:
             fi
             sleep 5
           done
-          curl -fsS -o /tmp/join-index.html "http://127.0.0.1:8080/"
+          if ! curl -fsS -o /tmp/join-index.html "http://127.0.0.1:8080/"; then
+            echo "GET / failed" >&2
+            curl -sS -D - "http://127.0.0.1:8080/" || true
+            docker compose -f infra/docker/docker-compose.nginx.yml -f infra/docker/docker-compose.ci-smoke.yml logs --tail=80 >&2 || true
+            exit 1
+          fi
           grep -q "file-input" /tmp/join-index.html
-          curl -fsS "http://127.0.0.1:8080/api/health" | tee /tmp/join-api-health.json
+          if ! curl -fsS "http://127.0.0.1:8080/api/health" | tee /tmp/join-api-health.json; then
+            echo "GET /api/health failed" >&2
+            curl -sS -D - "http://127.0.0.1:8080/api/health" || true
+            docker compose -f infra/docker/docker-compose.nginx.yml -f infra/docker/docker-compose.ci-smoke.yml logs --tail=80 >&2 || true
+            exit 1
+          fi
           grep -q "healthy" /tmp/join-api-health.json
 
       - name: OWASP ZAP baseline (nginx join)

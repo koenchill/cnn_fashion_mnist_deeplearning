@@ -42,6 +42,10 @@ def test_k8s_deployment_probes_health_on_api_port():
     assert "fashion-mnist-frontend" in text
     assert "kind: ServiceAccount" in text
     assert "BACKEND_BASE" in text
+    hosts_line = next(
+        line for line in text.splitlines() if "yourdomain.com,www.yourdomain.com" in line
+    )
+    assert "fashion-mnist-service" in hosts_line
     assert "memory: \"2Gi\"" in text
     assert "limit-rps" in text
 
@@ -144,6 +148,7 @@ def test_helm_chart_joins_frontend_and_backend():
     assert "kind: ServiceAccount" in sa
     assert "component: frontend" in sa
     assert "EXPECTED_WORKLOAD_ID" in backend
+    assert 'printf "%s,%s" .Values.env.trustedHosts' in backend
     assert "TRUST_FORWARDED_CLIENT" in backend
     assert "REQUIRE_REQUEST_MAC" in backend
     assert "component: frontend" in np_text

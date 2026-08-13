@@ -54,6 +54,7 @@ def test_nginx_compose_wires_bff_and_honors_workers_and_ready():
     assert "nginx:" in compose
     assert "API_BROWSER_BASE=/api" in compose
     assert "BACKEND_BASE=http://fashion-mnist-api:8000" in compose
+    assert "TRUSTED_HOSTS=localhost,127.0.0.1,fashion-mnist-api" in compose
     assert "API_TOKEN=${API_TOKEN:-}" in compose
     assert "WORKERS=2" in compose
     assert "localhost:8000/ready" in compose
