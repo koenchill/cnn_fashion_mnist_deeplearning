@@ -1,6 +1,6 @@
 apiVersion: v2
 name: fashion-mnist-chart
-description: DRAFT — API-only Fashion-MNIST FastAPI TFLite chart. Do not apply until hosts, secrets, and the UI join are real.
+description: DRAFT — backend API + frontend UI join (same / vs /api/ contract as compose). Do not apply until hosts, secrets, and DNS are real.
 type: application
 version: 0.1.0
 appVersion: "1.0.0"

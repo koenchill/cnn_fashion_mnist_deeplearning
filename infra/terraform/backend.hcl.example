@@ -1,0 +1,7 @@
+# Copy to backend.hcl after bootstrap. Isolate keys per environment.
+# terraform init -backend-config=backend.hcl
+bucket         = "REPLACE-UNIQUE-fashion-mnist-tf-state"
+key            = "envs/dev/terraform.tfstate"
+region         = "us-east-1"
+dynamodb_table = "fashion-mnist-terraform-locks"
+encrypt        = true

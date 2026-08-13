@@ -18,16 +18,37 @@ env:
 
 resources:
   requests:
-    cpu: "100m"
-    memory: "128Mi"
+    cpu: "500m"
+    memory: "2Gi"
   limits:
-    cpu: "250m"
-    memory: "256Mi"
+    cpu: "2000m"
+    memory: "4Gi"
 
 service:
   type: ClusterIP
   port: 80
   targetPort: 8000
+
+frontend:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/yourorg/fashion-mnist-frontend
+    pullPolicy: Always
+    tag: "staging-latest"
+  env:
+    apiBrowserBase: "/api"
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+    limits:
+      cpu: "200m"
+      memory: "128Mi"
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8001
 
 ingress:
   enabled: true

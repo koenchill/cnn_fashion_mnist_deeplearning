@@ -6,8 +6,8 @@ Do **not** `kubectl apply`, `helm upgrade --install` (except `--dry-run`), or po
 
 1. Hostnames replace `yourdomain.com` / `staging.yourdomain.com`
 2. Secrets (`API_TOKEN`, TLS, registry pull) are issued and stored outside git
-3. The UI join exists in-cluster (frontend + nginx, same contract as `infra/docker/docker-compose.nginx.yml`)
+3. DNS points at the cluster ingress
 
-Until then, the chart and raw YAML describe an **API-only** Deployment. Automated Argo CD sync is disabled so a draft cannot prune or self-heal a live cluster.
+The Helm chart drafts the same join as compose: `/` → frontend `:8001`, `/api/` → backend `:8000`. Raw `infra/k8s/deployment.yaml` is still API-only. Automated Argo CD sync is disabled.
 
 Local serving uses Docker Compose, not these files.

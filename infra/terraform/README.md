@@ -1,29 +1,63 @@
 # Terraform
 
-Cloud-agnostic stack. **Code** (how resources are declared) stays in `.tf` files. **Environment data** (what each env wants) lives in `data/` and is never mixed into the code tree.
+Cloud-agnostic root with an **AWS** module set. **Code** stays in `.tf` files. **Environment data** lives in `data/` and is never mixed into the code tree.
+
+`cloud` in `data/*.tfvars.json` stays **empty** until you are ready to talk to AWS. Local `terraform plan` then creates no account resources; the `provision_plan` output still lists backend, frontend, and the `/` vs `/api/` join. Set `"cloud": "aws"` and a real `"region"` to instantiate VPC, KMS, ECR (API + frontend), EKS, S3 models, Secrets Manager, CloudWatch log groups, and GitHub OIDC roles.
+
+Do **not** `apply` until unique state bucket names, an AWS account, and real DNS exist. Do not copy CIFAR bucket names. No long-lived AWS keys in git.
 
 ```text
 infra/terraform/
-├── data/
-│   ├── dev.tfvars.json    # env values only
-│   └── prod.tfvars.json
-├── main.tf                # resource wiring (none yet)
-├── variables.tf           # input contract
-├── provider.tf            # cloud provider slot (unset)
-├── output.tf              # stack outputs
-└── versions.tf            # terraform version constraint
+├── data/{dev,prod}.tfvars.json
+├── bootstrap/             # apply once: S3 state + DynamoDB lock + KMS
+├── modules/
+│   ├── network/
+│   ├── kms/
+│   ├── ecr/
+│   ├── eks/
+│   └── iam_github_oidc/
+├── main.tf
+├── variables.tf
+├── provider.tf
+├── output.tf
+├── versions.tf
+└── backend.hcl.example
 ```
 
-`cloud` and `region` are empty until a platform is chosen (`aws`, `gcp`, or `azure`). Switching clouds should not require duplicating env files — only filling those fields and implementing `modules/<cloud>`.
-
-## Plan an environment
-
-From `infra/terraform`:
+## Plan without AWS credentials
 
 ```bash
+cd infra/terraform
 terraform init
-terraform plan -var-file=data/dev.tfvars.json
-terraform plan -var-file=data/prod.tfvars.json
+terraform plan -var-file="data/dev.tfvars.json"
 ```
 
-Do not `apply` until a provider is configured in `provider.tf` and resources exist in `main.tf`.
+On PowerShell, quote the var-file path. The plan is outputs-only while `"cloud": ""`. Inspect `provision_plan` for backend (TFLite API), frontend (UI), join (ingress-nginx), ECR ×2, and the S3 model bucket.
+
+## Bootstrap (once per account)
+
+Replace `REPLACE-UNIQUE-*` with globally unique bucket names.
+
+```bash
+cd infra/terraform/bootstrap
+terraform init
+terraform apply \
+  -var="state_bucket_name=REPLACE-UNIQUE-fashion-mnist-tf-state" \
+  -var="access_log_bucket_name=REPLACE-UNIQUE-fashion-mnist-tf-logs"
+```
+
+Then copy `backend.hcl.example` to `backend.hcl`, edit the bucket, and in `infra/terraform`:
+
+```bash
+terraform init -backend-config=backend.hcl
+```
+
+Use a different `key` per environment (`envs/dev/terraform.tfstate` vs `envs/prod/terraform.tfstate`).
+
+## Enable AWS resources
+
+In `data/dev.tfvars.json` (and prod): set `"cloud": "aws"` and `"region": "us-east-1"` (or your region). Keep domain placeholders until DNS is real. Helm/K8s remain drafts — Terraform does not deploy the UI join.
+
+GitHub OIDC: `"manage_github_oidc": true` on the first environment only. Prod looks up the existing provider.
+
+The `provision_plan` output lists backend (TFLite API), frontend (UI), and the `/` vs `/api/` join, plus platform resources (ECR ×2, S3 models, Secrets Manager, CloudWatch). Helm drafts that same join. Put `API_TOKEN` into Secrets Manager; do not put the token in tfvars.

@@ -49,3 +49,36 @@ def test_dev_and_prod_are_separated_environments():
     assert prod["replica_count"] > dev["replica_count"]
     assert dev["domain"] != prod["domain"]
     assert 1 <= prod["target_cpu_utilization"] <= 100
+    assert dev["memory_request"] == "2Gi"
+    assert prod["memory_request"] == "2Gi"
+    assert dev["memory_limit"] == "4Gi"
+    assert "frontend" in dev["frontend_image_repository"]
+    assert prod["single_nat_gateway"] is False
+    assert dev["manage_github_oidc"] is True
+    assert prod["manage_github_oidc"] is False
+    assert dev["frontend_replica_count"] == 2
+    assert "models" in dev["model_bucket_name"]
+
+
+def test_aws_modules_and_bootstrap_exist():
+    modules = ("network", "kms", "ecr", "eks", "iam_github_oidc")
+    for name in modules:
+        assert (TF / "modules" / name / "main.tf").is_file()
+    assert (TF / "bootstrap" / "main.tf").is_file()
+    assert (TF / "backend.hcl.example").is_file()
+    main = (TF / "main.tf").read_text(encoding="utf-8")
+    outputs = (TF / "output.tf").read_text(encoding="utf-8")
+    assert 'var.cloud == "aws"' in main
+    assert "module \"ecr_frontend\"" in main
+    assert "aws_secretsmanager_secret" in main
+    assert "aws_s3_bucket" in main
+    assert "aws_cloudwatch_log_group" in main
+    assert "local.workload.backend" in outputs
+    assert "local.workload.frontend" in outputs
+    assert "local.workload.join" in outputs
+    assert "provision_plan" in outputs
+    assert "ecr_frontend" in outputs
+    assert "s3_tflite_models" in outputs
+    assert "cloudwatch_frontend" in outputs
+
+

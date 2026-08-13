@@ -4,6 +4,7 @@ image: include('image_spec')
 env: include('env_spec')
 resources: include('resources_spec')
 service: include('service_spec')
+frontend: include('frontend_spec')
 ingress: include('ingress_spec')
 autoscaling: include('autoscaling_spec')
 
@@ -31,6 +32,15 @@ service_spec:
   type: enum('ClusterIP', 'NodePort', 'LoadBalancer')
   port: int(min=1, max=65535)
   targetPort: int(min=1, max=65535)
+
+frontend_spec:
+  enabled: bool()
+  replicaCount: int(min=1)
+  image: include('image_spec')
+  env:
+    apiBrowserBase: str()
+  resources: include('resources_spec')
+  service: include('service_spec')
 
 ingress_spec:
   enabled: bool()

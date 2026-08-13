@@ -4,17 +4,18 @@ metadata:
   name: {{ include "fashion-mnist.fullname" . }}
   labels:
     {{- include "fashion-mnist.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
   selector:
     matchLabels:
-      {{- include "fashion-mnist.selectorLabels" . | nindent 6 }}
+      {{- include "fashion-mnist.backendSelectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "fashion-mnist.selectorLabels" . | nindent 8 }}
+        {{- include "fashion-mnist.backendSelectorLabels" . | nindent 8 }}
     spec:
       containers:
         - name: {{ .Chart.Name }}

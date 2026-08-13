@@ -4,6 +4,7 @@ metadata:
   name: {{ include "fashion-mnist.fullname" . }}
   labels:
     {{- include "fashion-mnist.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
 spec:
   type: {{ .Values.service.type }}
   ports:
@@ -12,4 +13,4 @@ spec:
       protocol: TCP
       name: http
   selector:
-    {{- include "fashion-mnist.selectorLabels" . | nindent 4 }}
+    {{- include "fashion-mnist.backendSelectorLabels" . | nindent 4 }}

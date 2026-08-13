@@ -15,6 +15,7 @@ def test_k8s_deployment_probes_health_on_api_port():
     assert "readinessProbe:" in text
     assert "APP_ENV" in text
     assert "API_TOKEN" in text
+    assert "memory: \"2Gi\"" in text
 
 
 def test_k8s_network_policy_limits_api_ingress():
@@ -45,4 +46,24 @@ def test_argocd_drafts_do_not_auto_sync():
         assert "automated:" not in text
         assert "prune: true" not in text
         assert "selfHeal: true" not in text
+
+
+def test_helm_chart_joins_frontend_and_backend():
+    chart = ROOT / "infra" / "helm" / "fashion-mnist-chart"
+    ingress = (chart / "templates" / "ingress.yaml").read_text(encoding="utf-8")
+    frontend = (chart / "templates" / "deployment-frontend.yaml").read_text(encoding="utf-8")
+    values = (chart / "values.yaml").read_text(encoding="utf-8")
+    assert "path: /api(/|$)(.*)" in ingress
+    assert "fashion-mnist.fullname" in ingress and "-frontend" in ingress
+    assert "component: frontend" in frontend
+    assert "API_BROWSER_BASE" in frontend
+    assert "frontend:" in values
+    assert "targetPort: 8001" in values
+    assert "app.kubernetes.io/component: backend" in (
+        chart / "templates" / "deployment.yaml"
+    ).read_text(encoding="utf-8")
+    assert "backendSelectorLabels" in (chart / "templates" / "_helpers.tpl").read_text(
+        encoding="utf-8"
+    )
+
 

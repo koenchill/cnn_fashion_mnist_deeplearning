@@ -169,10 +169,10 @@ docker compose -f infra/docker/docker-compose.yml up --build
 
 ## Terraform
 
+AWS modules exist (VPC, KMS, ECR, EKS, OIDC) but `data/*.tfvars.json` keeps `"cloud": ""` so plan creates no account resources. See [infra/terraform/README.md](infra/terraform/README.md). Do not apply until unique state buckets and real hosts exist.
+
 ```bash
 cd infra/terraform
 terraform init
 terraform plan -var-file=data/dev.tfvars.json
 ```
-
-Do not `apply` until a provider is configured. See [infra/terraform/README.md](infra/terraform/README.md).

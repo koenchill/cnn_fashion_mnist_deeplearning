@@ -61,7 +61,7 @@ Do not apply `infra/argocd/*.yaml`. Automated sync is disabled. Source repo is `
 
 ## Terraform
 
-Cloud-agnostic code in `infra/terraform/*.tf`. Environment values in `infra/terraform/data/{dev,prod}.tfvars.json`.
+Cloud-agnostic root plus AWS modules (VPC, KMS, ECR ×2, EKS, GitHub OIDC). `data/*.tfvars.json` keeps `"cloud": ""` so `plan` creates nothing until you opt in. See [terraform/README.md](terraform/README.md). Do not apply until unique state buckets, an account, and real hosts exist.
 
 ```bash
 cd infra/terraform

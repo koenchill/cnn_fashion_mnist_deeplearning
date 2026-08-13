@@ -32,3 +32,13 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 app.kubernetes.io/name: {{ include "fashion-mnist.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
+
+{{- define "fashion-mnist.backendSelectorLabels" -}}
+{{ include "fashion-mnist.selectorLabels" . }}
+app.kubernetes.io/component: backend
+{{- end }}
+
+{{- define "fashion-mnist.frontendSelectorLabels" -}}
+{{ include "fashion-mnist.selectorLabels" . }}
+app.kubernetes.io/component: frontend
+{{- end }}
