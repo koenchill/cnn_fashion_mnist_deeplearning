@@ -1,3 +1,5 @@
+# DRAFT (inactive). Live Helm lint + terraform plan: .github/workflows/iac.yml (SHA-pinned).
+# Do not copy @v4 / @v5 tags into .github/workflows/.
 name: Lint, Test, and Publish Helm Chart
 
 on:

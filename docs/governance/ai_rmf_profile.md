@@ -20,7 +20,7 @@
 |---|---|
 | Context | Ten Fashion-MNIST garment classes; educational/demo API |
 | Categorization | Low physical harm in demo context; higher abuse risk if `/predict` is public |
-| Dependencies | Fashion-MNIST, TensorFlow/Keras, TFLite, FastAPI, nginx |
+| Dependencies | Fashion-MNIST, TensorFlow/Keras (train/export), tflite-runtime (serve), FastAPI, nginx |
 | Risks | Misclassification (especially Shirt), overclaim, API abuse, vulnerable deps |
 | Impacts | Wrong label; service abuse; no safety-critical use |
 
@@ -30,7 +30,7 @@
 |---|---|
 | Baseline metrics | Notebook test accuracy / TFLite size / Shirt F1 |
 | TEVV | `tests/` unit, contract, security, integration |
-| Security measurement | SAST, SCA, DAST in `ci-security.yml` |
+| Security measurement | SAST, SCA, DAST, join-smoke in `ci-security.yml`; Helm/Terraform in `iac.yml` |
 | Input/output policy | Upload validation + closed labels |
 
 ## Manage
@@ -38,7 +38,7 @@
 | Outcome | Project control |
 |---|---|
 | Risk response | Fail-closed production config; allowlist with expiry; residual register |
-| Monitoring | Predict audit without pixels; health probes |
+| Monitoring | Predict audit without pixels; `/health` liveness and `/ready` interpreter probes |
 | Rollback | Git + image tags; model file is replaceable under `backend/artifacts/` |
 | Retirement | Stop serving; delete artifacts and tokens |
 

@@ -151,7 +151,7 @@ variable "endpoint_public_access" {
 }
 
 variable "node_instance_types" {
-  description = "EKS node instance types. TensorFlow serving needs RAM (t3.xlarge)."
+  description = "EKS node instance types. TFLite workers still need RAM (t3.xlarge default)."
   type        = list(string)
   default     = ["t3.xlarge"]
 }

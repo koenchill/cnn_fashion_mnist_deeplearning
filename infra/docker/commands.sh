@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 # Commands recovered from Colab infra cells 23, 25, 28, 31.
+# Golden path: nginx publishes the UI only; / and /api/ → frontend BFF.
 
 # Build the Docker image
 docker build -t fashion-mnist-api:v1 .
@@ -8,8 +9,9 @@ docker build -t fashion-mnist-api:v1 .
 # Run the container in detached mode mapping port 8000
 docker run -d -p 8000:8000 --name fashion_mnist_service fashion-mnist-api:v1
 
-# Test endpoint health check
+# Test liveness (process up) and readiness (interpreter loaded)
 curl http://localhost:8000/health
+curl http://localhost:8000/ready
 
 
 # Start the service in the background
@@ -28,8 +30,9 @@ docker compose up -d
 # Verify health status across containers
 docker compose ps
 
-# Test API through Nginx reverse proxy on port 80
-curl http://localhost/health
+# Test UI and BFF through nginx on port 80
+curl http://localhost/
+curl http://localhost/api/health
 
 
 # 1. Obtain initial SSL certificates via Certbot webroot mode

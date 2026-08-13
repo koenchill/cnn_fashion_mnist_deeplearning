@@ -50,3 +50,13 @@ def test_nginx_compose_wires_bff_and_honors_workers_and_ready():
     assert "Dockerfile.frontend" in compose
     assert "ports:" in compose
     assert '"80:80"' in compose
+    assert "nginx:1.29.1-alpine@sha256:" in compose
+    smoke = _read("docker-compose.ci-smoke.yml")
+    assert "8080:80" in smoke
+    assert "localhost:8000/health" in smoke
+
+
+def test_tls_compose_pins_nginx_and_certbot_digests():
+    compose = _read("docker-compose.tls.yml")
+    assert "nginx:1.29.1-alpine@sha256:" in compose
+    assert "certbot/certbot@sha256:" in compose

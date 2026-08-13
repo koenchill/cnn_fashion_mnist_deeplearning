@@ -1,6 +1,6 @@
-# AppSec gates: SAST (Bandit + Semgrep), SCA (pip-audit allowlist + Trivy fs + OSV),
-# DAST (OWASP ZAP baseline against an ephemeral local API).
-# No cloud apply credentials. Actions pinned by commit SHA.
+# AppSec gates: SAST (Bandit + Semgrep), SCA (pip-audit allowlist + Trivy fs/image + OSV HIGH/CRITICAL),
+# DAST (OWASP ZAP against anon API, token-required API, and the nginx join).
+# Join smoke curls / and /api/health. No cloud apply credentials. Actions pinned by commit SHA.
 
 name: ci-security
 
@@ -107,7 +107,7 @@ jobs:
             -f json -o artifacts/security/sca-pip-audit.json || true
           python scripts/check_sca_allowlist.py --report artifacts/security/sca-pip-audit.json
 
-      - name: pip-audit TensorFlow serving stack
+      - name: pip-audit TFLite serving stack
         run: |
           pip-audit --progress-spinner off \
             -r backend/requirements.txt \
@@ -127,7 +127,7 @@ jobs:
               --output artifacts/security/sca-trivy.json \
               .
 
-      - name: Trivy filesystem SCA (TensorFlow serving requirements)
+      - name: Trivy filesystem SCA (TFLite serving requirements)
         run: |
           docker run --rm \
             -v "$PWD:/work" \
@@ -140,7 +140,7 @@ jobs:
               --output artifacts/security/sca-trivy-runtime.json \
               backend/requirements.txt
 
-      - name: OSV-Scanner SCA
+      - name: OSV-Scanner SCA (HIGH/CRITICAL gate)
         run: |
           docker run --rm \
             -v "$PWD:/src" \
@@ -151,7 +151,8 @@ jobs:
               --output=/src/artifacts/security/sca-osv.json \
               /src \
             || true
-          test -s artifacts/security/sca-osv.json || echo '{"results":[],"note":"osv-empty-or-tool-warning"}' > artifacts/security/sca-osv.json
+          test -s artifacts/security/sca-osv.json || echo '{"results":[]}' > artifacts/security/sca-osv.json
+          python scripts/check_osv_severity.py --report artifacts/security/sca-osv.json
 
       - name: Upload SCA reports
         if: always()
@@ -168,12 +169,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Build TensorFlow serving image
+      - name: Build TFLite serving image
         run: |
           mkdir -p artifacts/security
           docker build -f infra/docker/Dockerfile -t fashion-mnist-api:ci .
 
-      - name: Trivy image CRITICAL (TensorFlow runtime)
+      - name: Trivy image CRITICAL (TFLite runtime)
         run: |
           docker run --rm \
             -v /var/run/docker.sock:/var/run/docker.sock \
@@ -192,6 +193,39 @@ jobs:
         with:
           name: sca-runtime-image-report
           path: artifacts/security/sca-trivy-runtime-image.json
+
+  sca-frontend-image:
+    name: sca-frontend-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Build frontend image
+        run: |
+          mkdir -p artifacts/security
+          docker build -f infra/docker/Dockerfile.frontend -t fashion-mnist-frontend:ci .
+
+      - name: Trivy image CRITICAL (frontend)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD/artifacts/security:/out" \
+            "$TRIVY_IMAGE" image \
+              --severity CRITICAL \
+              --ignore-unfixed \
+              --exit-code 1 \
+              --format json \
+              --output /out/sca-trivy-frontend-image.json \
+              fashion-mnist-frontend:ci
+
+      - name: Upload frontend image SCA report
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: sca-frontend-image-report
+          path: artifacts/security/sca-trivy-frontend-image.json
 
   dast:
     name: dast
@@ -256,3 +290,128 @@ jobs:
             artifacts/security/dast-zap.html
             artifacts/security/dast-zap.json
             artifacts/security/dast-target.log
+
+  dast-production:
+    name: dast-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Python
+        uses: actions/setup-python@8d9ed9ac5c53483de85588cdf95a591a75ab9f55 # v5.5.0
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install API test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-test.txt
+          mkdir -p artifacts/security
+
+      - name: Start production-shaped DAST target
+        run: |
+          python scripts/start_dast_target.py --host 127.0.0.1 --port "$DAST_PORT" \
+            --mode production --api-token dast-not-for-production \
+            > artifacts/security/dast-prod-target.log 2>&1 &
+          echo $! > artifacts/security/dast-prod-target.pid
+          for i in $(seq 1 60); do
+            if curl -fsS "http://127.0.0.1:${DAST_PORT}/health" >/dev/null; then
+              code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "http://127.0.0.1:${DAST_PORT}/predict")
+              echo "health ok; unauthenticated predict HTTP $code"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "DAST production target failed to become healthy" >&2
+          cat artifacts/security/dast-prod-target.log >&2 || true
+          exit 1
+
+      - name: OWASP ZAP baseline (token-required API)
+        run: |
+          docker run --rm --network host \
+            -v "$PWD/artifacts/security:/zap/wrk:rw" \
+            -t "$ZAP_IMAGE" \
+            zap-baseline.py \
+              -t "http://127.0.0.1:${DAST_PORT}" \
+              -r dast-zap-production.html \
+              -J dast-zap-production.json \
+              -z "-config replacer.full_list(0).description=api-token -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=X-API-Key -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=dast-not-for-production" \
+              -I
+
+      - name: Stop production DAST target
+        if: always()
+        run: |
+          if [ -f artifacts/security/dast-prod-target.pid ]; then
+            kill "$(cat artifacts/security/dast-prod-target.pid)" || true
+          fi
+
+      - name: Upload production DAST reports
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: dast-production-reports
+          path: |
+            artifacts/security/dast-zap-production.html
+            artifacts/security/dast-zap-production.json
+            artifacts/security/dast-prod-target.log
+
+  join-smoke:
+    name: join-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Compose nginx join (health, not ready)
+        run: |
+          mkdir -p artifacts/security
+          docker compose \
+            -f infra/docker/docker-compose.nginx.yml \
+            -f infra/docker/docker-compose.ci-smoke.yml \
+            up --build -d
+
+      - name: Curl public / and /api/health
+        run: |
+          for i in $(seq 1 90); do
+            if curl -fsS "http://127.0.0.1:8080/health" >/dev/null; then
+              break
+            fi
+            sleep 5
+          done
+          curl -fsS -o /tmp/join-index.html "http://127.0.0.1:8080/"
+          grep -q "file-input" /tmp/join-index.html
+          curl -fsS "http://127.0.0.1:8080/api/health" | tee /tmp/join-api-health.json
+          grep -q "healthy" /tmp/join-api-health.json
+
+      - name: OWASP ZAP baseline (nginx join)
+        run: |
+          docker run --rm --network host \
+            -v "$PWD/artifacts/security:/zap/wrk:rw" \
+            -t "$ZAP_IMAGE" \
+            zap-baseline.py \
+              -t "http://127.0.0.1:8080" \
+              -r dast-zap-join.html \
+              -J dast-zap-join.json \
+              -I
+
+      - name: Compose down
+        if: always()
+        run: |
+          docker compose \
+            -f infra/docker/docker-compose.nginx.yml \
+            -f infra/docker/docker-compose.ci-smoke.yml \
+            down -v
+
+      - name: Upload join smoke / DAST reports
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: join-smoke-reports
+          path: |
+            artifacts/security/dast-zap-join.html
+            artifacts/security/dast-zap-join.json
+

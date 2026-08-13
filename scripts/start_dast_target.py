@@ -50,21 +50,41 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--ready-timeout", type=float, default=120.0)
+    parser.add_argument(
+        "--mode",
+        choices=("anon", "production"),
+        default="anon",
+        help="anon: open predict. production: fail-closed token on /predict.",
+    )
+    parser.add_argument("--api-token", default="dast-not-for-production")
     args = parser.parse_args(argv)
     _require_loopback(args.host, args.port)
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    os.environ.update(
-        {
-            "PYTHONPATH": str(ROOT),
-            "APP_ENV": "development",
-            "ALLOW_ANON_PREDICT": "true",
-            "MAX_UPLOAD_BYTES": "1048576",
-            "RATE_LIMIT_PER_MINUTE": "120",
-            "CORS_ORIGINS": "http://127.0.0.1:8001",
-            "TRUSTED_HOSTS": "127.0.0.1,localhost,testserver",
-        }
-    )
+    env = {
+        "PYTHONPATH": str(ROOT),
+        "MAX_UPLOAD_BYTES": "1048576",
+        "RATE_LIMIT_PER_MINUTE": "120",
+        "TRUSTED_HOSTS": "127.0.0.1,localhost,testserver",
+    }
+    if args.mode == "production":
+        env.update(
+            {
+                "APP_ENV": "production",
+                "ALLOW_ANON_PREDICT": "false",
+                "API_TOKEN": args.api_token,
+                "CORS_ORIGINS": "http://127.0.0.1:8001",
+            }
+        )
+    else:
+        env.update(
+            {
+                "APP_ENV": "development",
+                "ALLOW_ANON_PREDICT": "true",
+                "CORS_ORIGINS": "http://127.0.0.1:8001",
+            }
+        )
+    os.environ.update(env)
 
     config = uvicorn.Config(
         "backend.app.main:app",

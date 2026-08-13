@@ -1,6 +1,7 @@
-# Serving-only API dependencies. Training extras stay in the repo-root requirements.txt.
-numpy>=1.24
-tensorflow>=2.15
+# Serving-only API dependencies. Training extras stay in the repo-root
+# requirements.txt. The image loads TFLite via tflite-runtime.
+numpy>=1.24,<2.0
+tflite-runtime>=2.14.0,<2.15
 Pillow>=10.0
 fastapi>=0.115
 uvicorn[standard]>=0.30

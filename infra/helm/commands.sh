@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+# DRAFT. Do not helm upgrade --install (except --dry-run) until hosts, secrets, and DNS are real.
+# Live CI lint/template: .github/workflows/iac.yml
 # Commands recovered from Colab infra cells 44, 53, 55, 59, 80.
 
 # Validate chart template syntax

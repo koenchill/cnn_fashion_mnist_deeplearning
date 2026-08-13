@@ -29,6 +29,19 @@ service:
   port: 80
   targetPort: 8000
 
+serviceAccount:
+  create: true
+  name: fashion-mnist-api
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::ACCOUNT_ID:role/fashion-mnist-dev-api-irsa"
+
+model:
+  fetchFromS3: true
+  bucket: "REPLACE-UNIQUE-fashion-mnist-dev-models"
+  objectKey: models/model_dynamic_quant.tflite
+  region: us-east-1
+  awsCliImage: "amazon/aws-cli:2.17.56"
+
 frontend:
   enabled: true
   replicaCount: 2

@@ -18,6 +18,8 @@ def test_k8s_deployment_probes_health_on_api_port():
     assert "containerPort: 8000" in text
     assert "APP_ENV" in text
     assert "API_TOKEN" in text
+    assert "fashion-mnist-frontend" in text
+    assert "BACKEND_BASE" in text
     assert "memory: \"2Gi\"" in text
 
 
@@ -25,6 +27,7 @@ def test_k8s_network_policy_limits_api_ingress():
     text = (ROOT / "infra" / "k8s" / "networkpolicy.yaml").read_text(encoding="utf-8")
     assert "kind: NetworkPolicy" in text
     assert "app: fashion-mnist-api" in text
+    assert "app: fashion-mnist-frontend" in text
     assert "port: 8000" in text
     assert "Egress" in text
 
@@ -64,6 +67,14 @@ def test_helm_chart_joins_frontend_and_backend():
     assert "component: frontend" in frontend
     assert "API_BROWSER_BASE" in frontend
     assert "path: /ready" in backend
+    assert "fetch-tflite" in backend
+    assert "s3://" in backend
+    assert "serviceAccountName" in backend
+    sa = (chart / "templates" / "serviceaccount.yaml").read_text(encoding="utf-8")
+    assert "eks.amazonaws.com/role-arn" in (chart / ".." / "values-production.yaml").read_text(
+        encoding="utf-8"
+    )
+    assert "kind: ServiceAccount" in sa
     assert "frontend:" in values
     assert "targetPort: 8001" in values
     assert "app.kubernetes.io/component: backend" in (
@@ -72,5 +83,16 @@ def test_helm_chart_joins_frontend_and_backend():
     assert "backendSelectorLabels" in (chart / "templates" / "_helpers.tpl").read_text(
         encoding="utf-8"
     )
+
+
+def test_sealed_secrets_use_api_token_not_api_key():
+    commands = (ROOT / "infra" / "sealed-secrets" / "commands.sh").read_text(encoding="utf-8")
+    sealed = (ROOT / "infra" / "sealed-secrets" / "sealedsecret-prod.yaml").read_text(
+        encoding="utf-8"
+    )
+    assert "API_TOKEN" in commands
+    assert "API_KEY" not in commands
+    assert "API_TOKEN" in sealed
+    assert "API_KEY" not in sealed
 
 

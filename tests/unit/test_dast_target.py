@@ -33,3 +33,5 @@ def test_dast_helper_source_avoids_bandit_hotspots() -> None:
     assert "subprocess" not in source
     assert "urlopen" not in source
     assert "urllib.request" not in source
+    assert "--mode" in source
+    assert "production" in source

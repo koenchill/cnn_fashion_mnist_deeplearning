@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Scan the TensorFlow serving image for CVEs (CRITICAL, unfixed).
+# Scan the TFLite serving image for CVEs (CRITICAL, unfixed).
 # CI runs the same Trivy image gate in .github/workflows/ci-security.yml.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

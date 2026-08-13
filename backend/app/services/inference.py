@@ -25,16 +25,36 @@ def reset_interpreter() -> None:
     _output_details = None
 
 
+def _interpreter_class():
+    """Prefer the slim TFLite runtime; fall back to full TensorFlow if present."""
+    try:
+        from tflite_runtime.interpreter import Interpreter
+
+        return Interpreter
+    except ModuleNotFoundError:
+        pass
+    try:
+        from ai_edge_litert.interpreter import Interpreter
+
+        return Interpreter
+    except ModuleNotFoundError:
+        pass
+    try:
+        import tensorflow as tf
+
+        return tf.lite.Interpreter
+    except ModuleNotFoundError as exc:
+        raise ModelUnavailableError(
+            "A TFLite runtime is required. Install tflite-runtime "
+            "(serving image) or TensorFlow (local export/notebook)."
+        ) from exc
+
+
 def get_interpreter():
     """Load the quantized TFLite model on first use."""
     global _interpreter, _input_details, _output_details
     if _interpreter is None:
-        try:
-            import tensorflow as tf
-        except ModuleNotFoundError as exc:
-            raise ModelUnavailableError(
-                "TensorFlow is required for TFLite inference."
-            ) from exc
+        interpreter_cls = _interpreter_class()
 
         try:
             model_present = MODEL_PATH.exists()
@@ -47,11 +67,11 @@ def get_interpreter():
                 "(TensorFlow needs Python 3.10–3.12)."
             )
         try:
-            _interpreter = tf.lite.Interpreter(model_path=str(MODEL_PATH))
+            _interpreter = interpreter_cls(model_path=str(MODEL_PATH))
             _interpreter.allocate_tensors()
             _input_details = _interpreter.get_input_details()
             _output_details = _interpreter.get_output_details()
-        except (OSError, ValueError, RuntimeError) as exc:
+        except (OSError, ValueError, RuntimeError, TypeError) as exc:
             reset_interpreter()
             raise ModelUnavailableError("Failed to load TFLite interpreter.") from exc
     return _interpreter, _input_details, _output_details

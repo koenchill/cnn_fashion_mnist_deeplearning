@@ -1,6 +1,6 @@
 #!/bin/sh
 set -e
-# Each uvicorn worker loads TensorFlow + TFLite. Keep WORKERS low (1–2).
+# Each uvicorn worker loads the TFLite interpreter. Keep WORKERS low (1–2).
 workers="${WORKERS:-1}"
 case "$workers" in
   ''|*[!0-9]*) workers=1 ;;

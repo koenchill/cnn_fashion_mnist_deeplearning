@@ -3,5 +3,5 @@
 # Compensating controls: fail-closed API, upload bounds, Trivy CRITICAL gate, DAST.
 # Review/expiry: 2026-11-01.
 #
-# 2026-08-13: pip-audit of backend/requirements.txt (tensorflow 2.21.0 serving stack) found no known vulns.
-# Empty until CI records a finding. Do not copy IDs from other projects.
+# 2026-08-13: serving stack is tflite-runtime (not full TensorFlow). Empty until CI records a finding.
+# Do not copy IDs from other projects.

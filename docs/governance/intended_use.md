@@ -11,8 +11,8 @@ This mapping is **not** a NIST certification, FedRAMP authorization, or Agency A
 ## Intended uses
 
 1. Educational demonstration of a Fashion-MNIST CNN and a quantized TFLite inference API.
-2. Local or docker-compose demo: FastAPI UI + TFLite backend joined by nginx (`/` vs `/api/`).
-3. Authenticated inference in production-shaped settings (`APP_ENV=production` + `API_TOKEN`).
+2. Local or docker-compose demo: FastAPI UI BFF + TFLite backend joined by nginx (`/` and `/api/` → UI).
+3. Authenticated inference in production-shaped settings (`APP_ENV=production` + `API_TOKEN` on the API; the UI BFF injects the token so the browser never holds it).
 
 ## Intended users
 

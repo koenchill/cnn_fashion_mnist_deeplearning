@@ -1,0 +1,16 @@
+# CI override: do not require a gitignored .tflite for join smoke.
+# Health (liveness) is enough; /ready still needs the interpreter.
+services:
+  fashion-mnist-api:
+    environment:
+      - WORKERS=1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+
+  nginx:
+    ports:
+      - "8080:80"

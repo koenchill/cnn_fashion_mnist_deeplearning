@@ -17,6 +17,27 @@ spec:
       labels:
         {{- include "fashion-mnist.backendSelectorLabels" . | nindent 8 }}
     spec:
+      {{- if .Values.serviceAccount.create }}
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      {{- end }}
+      {{- if .Values.model.fetchFromS3 }}
+      initContainers:
+        - name: fetch-tflite
+          image: {{ .Values.model.awsCliImage | quote }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - aws
+            - s3
+            - cp
+            - {{ printf "s3://%s/%s" .Values.model.bucket .Values.model.objectKey | quote }}
+            - /models/model_dynamic_quant.tflite
+          env:
+            - name: AWS_DEFAULT_REGION
+              value: {{ .Values.model.region | quote }}
+          volumeMounts:
+            - name: models
+              mountPath: /models
+      {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
@@ -26,7 +47,11 @@ spec:
               protocol: TCP
           env:
             - name: MODEL_PATH
+              {{- if .Values.model.fetchFromS3 }}
+              value: "/models/model_dynamic_quant.tflite"
+              {{- else }}
               value: {{ .Values.env.modelPath | quote }}
+              {{- end }}
             - name: WORKERS
               value: {{ .Values.env.workers | quote }}
             - name: APP_ENV
@@ -47,6 +72,12 @@ spec:
                   name: {{ include "fashion-mnist.fullname" . }}-api-token
                   key: api-token
                   optional: true
+          {{- if .Values.model.fetchFromS3 }}
+          volumeMounts:
+            - name: models
+              mountPath: /models
+              readOnly: true
+          {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           livenessProbe:
@@ -61,3 +92,8 @@ spec:
               port: {{ .Values.service.targetPort }}
             initialDelaySeconds: 20
             periodSeconds: 10
+      {{- if .Values.model.fetchFromS3 }}
+      volumes:
+        - name: models
+          emptyDir: {}
+      {{- end }}

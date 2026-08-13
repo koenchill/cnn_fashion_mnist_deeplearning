@@ -38,3 +38,11 @@ def test_docs_do_not_claim_certification_or_ato():
     )
     for phrase in forbidden:
         assert phrase not in blob
+
+
+def test_readme_describes_bff_tflite_and_iac():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for token in ("tflite-runtime", "iac.yml", "/ready", "BFF"):
+        assert token in readme, f"README missing {token}"
+    assert "rewrites `/api`" not in readme
+    assert "`/` and `/api/` → frontend" in readme

@@ -28,7 +28,8 @@ def test_health_reports_model_filename(client: TestClient):
 def test_ready_without_interpreter_is_503(client: TestClient):
     response = client.get("/ready")
     assert response.status_code == 503
-    assert "Model" in response.json()["detail"] or "TensorFlow" in response.json()["detail"] or "ready" in response.json()["detail"].lower()
+    detail = response.json()["detail"]
+    assert "Model" in detail or "TensorFlow" in detail or "TFLite" in detail or "ready" in detail.lower()
 
 
 def test_ready_with_mocked_interpreter_is_200(
@@ -53,7 +54,7 @@ def test_predict_without_model_returns_500(client: TestClient):
     )
     assert response.status_code == 500
     detail = response.json()["detail"]
-    assert "Model missing" in detail or "TensorFlow" in detail
+    assert "Model missing" in detail or "TensorFlow" in detail or "TFLite" in detail
 
 
 def test_predict_with_mocked_interpreter_returns_class_contract(

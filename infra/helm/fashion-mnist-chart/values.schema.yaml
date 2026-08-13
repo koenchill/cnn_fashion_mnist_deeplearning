@@ -7,6 +7,8 @@ service: include('service_spec')
 frontend: include('frontend_spec')
 ingress: include('ingress_spec')
 autoscaling: include('autoscaling_spec')
+serviceAccount: include('service_account_spec')
+model: include('model_spec')
 
 ---
 image_spec:
@@ -67,3 +69,16 @@ autoscaling_spec:
   maxReplicas: int(min=1)
   targetCPUUtilizationPercentage: int(min=1, max=100)
   targetMemoryUtilizationPercentage: int(min=1, max=100)
+
+service_account_spec:
+  create: bool()
+  name: str()
+  annotations: map(str(), required=False)
+
+model_spec:
+  fetchFromS3: bool()
+  bucket: str(required=False)
+  objectKey: str()
+  region: str()
+  awsCliImage: str()
+

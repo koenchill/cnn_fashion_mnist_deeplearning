@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 
+# DRAFT. Automated sync is disabled. Do not apply until the Helm chart hosts/secrets/DNS are real.
 # Commands recovered from Colab infra cells 61, 64.
 
 # 1. Register the Application with ArgoCD

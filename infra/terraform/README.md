@@ -2,7 +2,7 @@
 
 Cloud-agnostic root with an **AWS** module set. **Code** stays in `.tf` files. **Environment data** lives in `data/` and is never mixed into the code tree.
 
-`cloud` in `data/*.tfvars.json` stays **empty** until you are ready to talk to AWS. Local `terraform plan` then creates no account resources; the `provision_plan` output still lists backend, frontend, and the `/` vs `/api/` join. Set `"cloud": "aws"` and a real `"region"` to instantiate VPC, KMS, ECR (API + frontend), EKS, S3 models, Secrets Manager, CloudWatch log groups, and GitHub OIDC roles.
+`cloud` in `data/*.tfvars.json` stays **empty** until you are ready to talk to AWS. Local `terraform plan` then creates no account resources; the `provision_plan` output still lists backend, frontend, and the BFF join (`/` and `/api/` → UI). Set `"cloud": "aws"` and a real `"region"` to instantiate VPC, KMS, ECR (API + frontend), EKS, S3 models, Secrets Manager, CloudWatch log groups, and GitHub OIDC roles.
 
 Do **not** `apply` until unique state bucket names, an AWS account, and real DNS exist. Do not copy CIFAR bucket names. No long-lived AWS keys in git.
 
@@ -32,7 +32,7 @@ terraform init
 terraform plan -var-file="data/dev.tfvars.json"
 ```
 
-On PowerShell, quote the var-file path. The plan is outputs-only while `"cloud": ""`. Inspect `provision_plan` for backend (TFLite API), frontend (UI), join (ingress-nginx), ECR ×2, and the S3 model bucket.
+On PowerShell, quote the var-file path. CI runs the same plan in `.github/workflows/iac.yml`. The plan is outputs-only while `"cloud": ""`. Inspect `provision_plan` for backend (TFLite API), frontend (UI), join (ingress-nginx), ECR ×2, and the S3 model bucket.
 
 ## Bootstrap (once per account)
 
@@ -60,4 +60,4 @@ In `data/dev.tfvars.json` (and prod): set `"cloud": "aws"` and `"region": "us-ea
 
 GitHub OIDC: `"manage_github_oidc": true` on the first environment only. Prod looks up the existing provider.
 
-The `provision_plan` output lists backend (TFLite API), frontend (UI), and the `/` vs `/api/` join, plus platform resources (ECR ×2, S3 models, Secrets Manager, CloudWatch). Helm drafts that same join. Put `API_TOKEN` into Secrets Manager; do not put the token in tfvars.
+The `provision_plan` output lists backend (TFLite API), frontend (UI BFF), and the `/` vs `/api/` join (nginx publishes the UI only), plus platform resources (ECR ×2, S3 models, Secrets Manager, CloudWatch). Helm drafts that same join and, when `model.fetchFromS3` is true, an IRSA init container copies the gitignored `.tflite` from the models bucket. Put `API_TOKEN` into Secrets Manager; do not put the token in tfvars.

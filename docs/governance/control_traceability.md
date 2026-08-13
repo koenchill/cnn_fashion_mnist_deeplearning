@@ -6,16 +6,16 @@ Maps implemented controls to evidence. Not a certification or ATO claim.
 |---|---|---|---|
 | No secrets in source | supply chain | `.gitignore` for `.env` / tfstate / models | repo hygiene |
 | Fail-closed production config | Zero Trust / AC-3 | `validate_settings` | `tests/security/test_config_fail_closed.py` |
-| Predict authentication | IA-2 / AC-3 | API token | `tests/security/test_auth.py` |
+| Predict authentication | IA-2 / AC-3 | API token; frontend BFF injects `X-API-Key` | `tests/security/test_auth.py`, `tests/contract/test_frontend_bff.py` |
 | Rate limiting | AC-7 / SC-5 | in-memory limiter | `tests/security/test_rate_limit.py` |
 | Upload bounds + magic bytes | SI-10 / OWASP A03 | `uploads.py` | `tests/security/test_upload_validation.py` |
 | Prompt / output policy | AI RMF Map/Measure | `prompt_policy.py` | `tests/security/test_prompt_injection.py` |
 | Security headers | OWASP A05 | API, UI, nginx | `tests/security/test_headers.py` |
 | Audit without pixels | AU-2 / AU-3 | `audit_predict` | code review + no image bytes in log fmt |
 | SAST | SA-11 / RA-5 | Bandit + Semgrep | `ci-security.yml` job `sast` |
-| SCA | RA-5 / A06 | pip-audit allowlist + Trivy fs/image + OSV | `security/sca-allowlist.txt` |
-| DAST | SA-11 | OWASP ZAP baseline | `ci-security.yml` job `dast` |
+| SCA | RA-5 / A06 | pip-audit allowlist + Trivy fs/API+frontend images + OSV HIGH/CRITICAL | `security/sca-allowlist.txt` |
+| DAST | SA-11 | OWASP ZAP: anon API, token-required API, nginx join | `ci-security.yml` jobs `dast`, `dast-production`, `join-smoke` |
 | Intended use | AI RMF Govern/Map | `intended_use.md` | `tests/security/test_governance_docs.py` |
 | FedRAMP alignment | mapping only | `fedramp_control_mapping.md` | claims tests |
-| Network split | SC-7 / Zero Trust | nginx `/` vs `/api/` | `tests/integration/test_nginx_routing.py` |
+| Network split | SC-7 / Zero Trust | nginx `/` vs `/api/` to frontend BFF | `tests/integration/test_nginx_routing.py` |
 | TLS + HSTS | SC-8 | `nginx.tls.conf` | nginx tests |

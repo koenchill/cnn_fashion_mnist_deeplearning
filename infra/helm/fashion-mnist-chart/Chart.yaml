@@ -1,6 +1,6 @@
 apiVersion: v2
 name: fashion-mnist-chart
-description: DRAFT — backend API + frontend UI join (same / vs /api/ contract as compose). Do not apply until hosts, secrets, and DNS are real.
+description: DRAFT — TFLite API + frontend BFF join (nginx / and /api/ → UI). Optional S3/IRSA model pull. Do not apply until hosts, secrets, and DNS are real.
 type: application
 version: 0.1.0
 appVersion: "1.0.0"

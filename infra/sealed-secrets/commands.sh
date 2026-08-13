@@ -20,7 +20,7 @@ sudo install -m 755 kubeseal /usr/local/bin/kubeseal
 
 # Generate unencrypted secret locally (dry-run)
 kubectl create secret generic fashion-mnist-prod-secrets \
-  --from-literal=API_KEY="prod-secret-token-value" \
+  --from-literal=API_TOKEN="prod-secret-token-value" \
   --from-literal=DB_PASSWORD="secure-prod-password" \
   --namespace production \
   --dry-run=client -o yaml > unsealed-secret.yaml
