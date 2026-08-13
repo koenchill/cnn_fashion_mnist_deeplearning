@@ -4,7 +4,7 @@ Controls in this repo. This is a mapping, not a penetration-test report or certi
 
 | Item | Risk | Control in this project |
 |---|---|---|
-| A01 Broken Access Control | Anonymous predict, open CORS | Production requires `API_TOKEN`; CORS is an explicit origin list; `/health` stays public for probes |
+| A01 Broken Access Control | Anonymous predict, open CORS | Production requires `API_TOKEN` on the API; the UI BFF injects it so the browser never holds the secret; CORS is an explicit origin list; `/health` and `/ready` stay public for probes |
 | A02 Cryptographic Failures | Cleartext, secrets in git | TLS nginx config (`nginx.tls.conf`); `.env` gitignored; no long-lived cloud keys in Terraform scaffold |
 | A03 Injection | File/markup/template injection | Magic-byte + content-type allow-list; markup rejection; Jinja autoescape; closed class labels |
 | A04 Insecure Design | Public ML API abuse | Intended use, fail-closed settings, upload cap, rate limit, prompt/output policy |

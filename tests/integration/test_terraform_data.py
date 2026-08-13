@@ -76,6 +76,7 @@ def test_aws_modules_and_bootstrap_exist():
     assert "local.workload.backend" in outputs
     assert "local.workload.frontend" in outputs
     assert "local.workload.join" in outputs
+    assert "ready_path" in (TF / "main.tf").read_text(encoding="utf-8")
     assert "provision_plan" in outputs
     assert "ecr_frontend" in outputs
     assert "s3_tflite_models" in outputs

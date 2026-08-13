@@ -9,9 +9,9 @@ Active development is on **`dev`**.
 | Area | Status |
 |------|--------|
 | Training notebook | Done — `notebooks/train_cnn.ipynb` |
-| Backend API | Done — `backend/app` (`GET /health`, `POST /predict`) |
-| Frontend UI | Done — `frontend/app` FastAPI + Jinja templates |
-| nginx join | Done — `/` → frontend, `/api/` → backend |
+| Backend API | Done — `backend/app` (`GET /health`, `GET /ready`, `POST /predict`) |
+| Frontend UI | Done — `frontend/app` FastAPI + Jinja + BFF (`POST /api/predict`) |
+| nginx join | Done — `/` and `/api/` → frontend; BFF calls backend with `API_TOKEN` |
 | QA tests | Done — `tests/` unit, contract, security, integration + `.github/workflows/qa.yml` |
 | AppSec gates | Done — SAST / SCA / DAST in `.github/workflows/ci-security.yml` |
 | Governance | Mapped — NIST AI RMF + selected FedRAMP-like controls (`docs/governance/`) |
@@ -127,11 +127,12 @@ Terminal 1 — backend on port 8000:
 py -3.11 -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Terminal 2 — frontend on port 8001 (browser talks to the backend directly via CORS):
+Terminal 2 — frontend on port 8001 (BFF at `/api/predict` injects `API_TOKEN` if set):
 
 ```bash
 # Windows: start-frontend.bat
-set API_BROWSER_BASE=http://127.0.0.1:8000
+set API_BROWSER_BASE=/api
+set BACKEND_BASE=http://127.0.0.1:8000
 python -m uvicorn frontend.app.main:app --reload --host 127.0.0.1 --port 8001
 ```
 
@@ -141,7 +142,10 @@ Open http://127.0.0.1:8001
 |---------|--------|------|
 | Frontend | `GET` | `/` UI |
 | Frontend | `GET` | `/health` |
-| Backend | `GET` | `/health` |
+| Frontend BFF | `GET` | `/api/health`, `/api/ready` |
+| Frontend BFF | `POST` | `/api/predict` (injects `API_TOKEN`) |
+| Backend | `GET` | `/health` liveness (file present, no TFLite load) |
+| Backend | `GET` | `/ready` readiness (loads interpreter) |
 | Backend | `POST` | `/predict` multipart field `file` |
 
 ## Docker + nginx (golden path)
@@ -155,7 +159,7 @@ Then open http://localhost
 | Public path | Upstream |
 |-------------|----------|
 | `/` and `/static/` | `fashion-mnist-frontend:8001` |
-| `/api/` | `fashion-mnist-api:8000` (`/api/predict` → `/predict`) |
+| `/api/` | frontend BFF → `fashion-mnist-api:8000` (`/api/predict` → `/predict` + token) |
 
 Backend-only (no UI):
 
@@ -165,7 +169,7 @@ docker compose -f infra/docker/docker-compose.yml up --build
 
 ## Kubernetes / Helm / Argo CD
 
-**Drafts.** See [infra/DRAFT.md](infra/DRAFT.md). Manifests still describe the API only, use `yourdomain.com`, and have placeholder secrets. Do not apply until hosts, secrets, and the UI join are real. Argo CD automated sync is disabled.
+**Drafts.** See [infra/DRAFT.md](infra/DRAFT.md). Helm drafts the BFF join (`/` and `/api/` → frontend). Raw `infra/k8s` is still API-only. Example hosts and placeholder secrets. Do not apply until hosts, secrets, and DNS are real. Argo CD automated sync is disabled.
 
 ## Terraform
 

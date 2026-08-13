@@ -27,6 +27,13 @@ def test_production_health_is_public(monkeypatch: pytest.MonkeyPatch):
     assert response.json()["status"] == "healthy"
 
 
+def test_production_ready_is_not_auth_gated(monkeypatch: pytest.MonkeyPatch):
+    client = _production_client(monkeypatch)
+    response = client.get("/ready")
+    assert response.status_code != 401
+    assert response.status_code in {200, 503}
+
+
 def test_production_predict_without_token_is_401(monkeypatch: pytest.MonkeyPatch):
     client = _production_client(monkeypatch)
     response = client.post(

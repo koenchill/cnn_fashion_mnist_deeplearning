@@ -15,6 +15,7 @@ locals {
       role             = "tflite-api"
       port             = 8000
       health_path      = "/health"
+      ready_path       = "/ready"
       predict_path     = "/predict"
       image_repository = var.image_repository
       image_tag        = var.image_tag
@@ -41,10 +42,12 @@ locals {
       memory_request   = var.frontend_memory_request
       memory_limit     = var.frontend_memory_limit
       api_browser_base = "/api"
+      bff              = true
     }
     join = {
       public_path   = "/"
       api_prefix    = "/api"
+      bff           = "frontend injects API_TOKEN; browser never holds the secret"
       ingress_class = "nginx"
       domain        = var.domain
     }

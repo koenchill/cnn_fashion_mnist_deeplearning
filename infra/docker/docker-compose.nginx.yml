@@ -9,7 +9,7 @@ services:
       - "8000"
     environment:
       - MODEL_PATH=backend/artifacts/model_dynamic_quant.tflite
-      - WORKERS=4
+      - WORKERS=2
       - APP_ENV=development
       - ALLOW_ANON_PREDICT=true
       - MAX_UPLOAD_BYTES=1048576
@@ -18,11 +18,11 @@ services:
       - ../../backend/artifacts:/app/backend/artifacts:ro
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"]
       interval: 30s
-      timeout: 5s
+      timeout: 30s
       retries: 3
-      start_period: 60s
+      start_period: 90s
 
   fashion-mnist-frontend:
     build:
@@ -34,6 +34,8 @@ services:
       - "8001"
     environment:
       - API_BROWSER_BASE=/api
+      - BACKEND_BASE=http://fashion-mnist-api:8000
+      - API_TOKEN=${API_TOKEN:-}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]

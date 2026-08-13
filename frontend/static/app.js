@@ -37,7 +37,7 @@ function drawPreview(file) {
       setStatus("Preview is unavailable in this browser.");
       return;
     }
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = "#efe4d6";
     ctx.fillRect(0, 0, preview.width, preview.height);
     ctx.drawImage(img, 0, 0, preview.width, preview.height);
     URL.revokeObjectURL(url);
@@ -82,7 +82,7 @@ document.querySelector(".drop").addEventListener("drop", (event) => {
 predictBtn.addEventListener("click", async () => {
   if (!selectedFile) return;
   predictBtn.disabled = true;
-  setStatus(`Calling backend at ${apiBase}/predict …`);
+  setStatus("Finding your piece…");
   resultEl.hidden = true;
 
   const body = new FormData();
@@ -102,8 +102,11 @@ predictBtn.addEventListener("click", async () => {
     }
     const percent = Math.round((payload.confidence ?? 0) * 1000) / 10;
     resultLabel.textContent = payload.prediction;
-    resultMeta.textContent = `class ${payload.class_id} · ${percent}% confidence`;
+    resultMeta.textContent = `${percent}% sure`;
     resultEl.hidden = false;
+    document.querySelectorAll(".classes li").forEach((item) => {
+      item.classList.toggle("is-match", item.dataset.label === payload.prediction);
+    });
     setStatus("");
   } catch (error) {
     setStatus(error.message || "Prediction failed.");

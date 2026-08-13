@@ -26,6 +26,14 @@ spec:
           env:
             - name: API_BROWSER_BASE
               value: {{ .Values.frontend.env.apiBrowserBase | quote }}
+            - name: BACKEND_BASE
+              value: {{ printf "http://%s:%v" (include "fashion-mnist.fullname" .) .Values.service.port | quote }}
+            - name: API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "fashion-mnist.fullname" . }}-api-token
+                  key: api-token
+                  optional: true
           resources:
             {{- toYaml .Values.frontend.resources | nindent 12 }}
           livenessProbe:

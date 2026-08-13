@@ -23,7 +23,9 @@ def test_backend_image_copies_backend_only():
     text = (DOCKER / "Dockerfile").read_text(encoding="utf-8")
     assert "COPY backend/ backend/" in text
     assert "frontend" not in text
+    assert "entrypoint-api.sh" in text
     assert "backend.app.main:app" in text
+    assert "WORKERS" in text
 
 
 def test_backend_image_installs_serving_requirements_only():
@@ -44,6 +46,7 @@ def test_frontend_image_is_slim_and_does_not_copy_model_code():
     assert "backend" not in text
     assert "tensorflow" not in text.lower()
     assert "API_BROWSER_BASE=/api" in text
+    assert "BACKEND_BASE=http://fashion-mnist-api:8000" in text
     assert "frontend.app.main:app" in text
     assert "--port" in text
     assert "8001" in text

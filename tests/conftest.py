@@ -28,6 +28,7 @@ def _reset_security_state(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("APP_ENV", "development")
     monkeypatch.setenv("ALLOW_ANON_PREDICT", "true")
     monkeypatch.delenv("API_TOKEN", raising=False)
+    monkeypatch.delenv("BACKEND_BASE", raising=False)
     reset_settings()
     reset_rate_limiter()
     yield

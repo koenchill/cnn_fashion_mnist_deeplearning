@@ -1,0 +1,76 @@
+"""Contract: frontend BFF injects API_TOKEN and never requires it from the browser."""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from frontend.app.main import app
+from tests.conftest import png_bytes
+
+client = TestClient(app)
+
+
+class _FakeUpstream:
+    def __init__(self, status_code: int = 200, body: bytes = b'{"prediction":"Coat"}'):
+        self.status_code = status_code
+        self.content = body
+        self.headers = {"content-type": "application/json"}
+
+
+class _FakeAsyncClient:
+    last: dict = {}
+
+    def __init__(self, *args, **kwargs):
+        pass
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        return False
+
+    async def request(self, method, url, content=None, headers=None):
+        type(self).last = {"method": method, "url": url, "headers": dict(headers or {})}
+        return _FakeUpstream()
+
+
+def test_bff_predict_without_upstream_is_503(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("BACKEND_BASE", raising=False)
+    response = client.post(
+        "/api/predict",
+        files={"file": ("shirt.png", png_bytes(), "image/png")},
+    )
+    assert response.status_code == 503
+    assert "upstream" in response.json()["detail"].lower()
+
+
+def test_bff_predict_injects_server_token_not_browser_header(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("BACKEND_BASE", "http://fashion-mnist-api:8000")
+    monkeypatch.setenv("API_TOKEN", "server-secret")
+    monkeypatch.setattr("frontend.app.bff.httpx.AsyncClient", _FakeAsyncClient)
+    _FakeAsyncClient.last = {}
+
+    response = client.post(
+        "/api/predict",
+        files={"file": ("shirt.png", png_bytes(), "image/png")},
+        headers={"X-API-Key": "browser-guess"},
+    )
+    assert response.status_code == 200
+    assert _FakeAsyncClient.last["url"] == "http://fashion-mnist-api:8000/predict"
+    assert _FakeAsyncClient.last["headers"]["X-API-Key"] == "server-secret"
+    assert "browser-guess" not in _FakeAsyncClient.last["headers"].values()
+
+
+def test_bff_health_does_not_send_token(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("BACKEND_BASE", "http://fashion-mnist-api:8000")
+    monkeypatch.setenv("API_TOKEN", "server-secret")
+    monkeypatch.setattr("frontend.app.bff.httpx.AsyncClient", _FakeAsyncClient)
+    _FakeAsyncClient.last = {}
+
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert _FakeAsyncClient.last["url"].endswith("/health")
+    assert "X-API-Key" not in _FakeAsyncClient.last["headers"]

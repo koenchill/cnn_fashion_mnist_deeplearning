@@ -2,7 +2,7 @@
 
 Configs recovered from the original Colab notebook (cells 22–81), filed as real Docker / Kubernetes / Helm / Argo CD files instead of Python cells. Terraform is cloud-agnostic: code in `.tf` files, environment values in `terraform/data/`.
 
-**Helm / Kubernetes / Argo CD are drafts.** See [DRAFT.md](DRAFT.md). Do not apply them until hosts, secrets, and the UI join are real. They still use example hosts (`yourdomain.com`) and placeholder secrets, and they describe an API-only workload.
+**Helm / Kubernetes / Argo CD are drafts.** See [DRAFT.md](DRAFT.md). Do not apply them until hosts, secrets, and DNS are real. They still use example hosts (`yourdomain.com`) and placeholder secrets. Helm drafts the frontend BFF join; raw `k8s/` is API-only.
 
 ```text
 infra/

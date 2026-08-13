@@ -1,4 +1,4 @@
-"""FastAPI UI for Fashion-MNIST. Inference stays in backend/; nginx joins the two."""
+"""FastAPI UI for Fashion-MNIST. Inference stays in backend/; this app is the BFF."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from frontend.app.bff import forward
 from frontend.app.core.config import API_BROWSER_BASE, STATIC_DIR, TEMPLATES_DIR
 from frontend.app.core.errors import install_exception_handlers, logger as error_logger
 from frontend.app.core.security import SecurityHeadersMiddleware
@@ -21,6 +22,21 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 @app.get("/health")
 def health_check():
     return {"status": "healthy", "role": "frontend", "api_browser_base": API_BROWSER_BASE}
+
+
+@app.get("/api/health")
+async def proxy_api_health(request: Request):
+    return await forward(request, "/health", inject_token=False)
+
+
+@app.get("/api/ready")
+async def proxy_api_ready(request: Request):
+    return await forward(request, "/ready", inject_token=False)
+
+
+@app.post("/api/predict")
+async def proxy_api_predict(request: Request):
+    return await forward(request, "/predict", inject_token=True)
 
 
 @app.get("/", response_class=HTMLResponse)

@@ -1,10 +1,13 @@
 :root {
-  --bg: #111318;
-  --panel: #1a1d24;
-  --stroke: #2c313c;
-  --text: #e8eaed;
-  --muted: #9aa3b2;
-  --accent: #6ea8fe;
+  --bg: #f4ede4;
+  --bg-glow: #f8e6d8;
+  --panel: #fffaf5;
+  --stroke: #e4d5c6;
+  --text: #2a221e;
+  --muted: #7a6e66;
+  --accent: #b54a42;
+  --accent-soft: #f3dcd4;
+  --preview: #efe4d6;
 }
 
 * {
@@ -13,115 +16,201 @@
 
 body {
   margin: 0;
-  font-family: "Segoe UI", system-ui, sans-serif;
-  background: var(--bg);
+  min-height: 100vh;
+  font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+  background:
+    radial-gradient(1200px 480px at 12% -10%, var(--bg-glow), transparent 60%),
+    var(--bg);
   color: var(--text);
 }
 
 .page {
-  max-width: 880px;
+  max-width: 920px;
   margin: 0 auto;
-  padding: 48px 24px 72px;
+  padding: 56px 24px 80px;
   display: grid;
-  grid-template-columns: 1.4fr 0.8fr;
-  gap: 28px;
+  grid-template-columns: 1.35fr 0.85fr;
+  gap: 32px;
 }
 
 header {
   grid-column: 1 / -1;
+  max-width: 36rem;
 }
 
 .eyebrow {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   color: var(--accent);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
-h1,
+h1 {
+  margin: 0 0 14px;
+  font-family: Palatino, "Palatino Linotype", "Iowan Old Style", "Times New Roman", serif;
+  font-weight: 500;
+  font-size: clamp(2.1rem, 4vw, 3.1rem);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
 h2 {
-  margin: 0 0 12px;
-  font-weight: 600;
+  margin: 0 0 8px;
+  font-family: Palatino, "Palatino Linotype", "Iowan Old Style", "Times New Roman", serif;
+  font-weight: 500;
+  font-size: 1.35rem;
 }
 
 .lede,
 .status,
 .result-meta,
-.classes li {
+.classes-lede {
   color: var(--muted);
-  line-height: 1.5;
+  line-height: 1.6;
+}
+
+.lede {
+  margin: 0;
+  font-size: 1.05rem;
 }
 
 .panel,
 .classes {
   background: var(--panel);
   border: 1px solid var(--stroke);
-  border-radius: 8px;
-  padding: 20px;
+  border-radius: 20px;
+  padding: 24px;
 }
 
 .drop {
-  display: block;
-  border: 1px dashed var(--stroke);
-  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px dashed #d4b8a8;
+  border-radius: 16px;
   padding: 28px 16px;
   text-align: center;
   cursor: pointer;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
   color: var(--muted);
+  background: #fbf4ec;
 }
 
-.drop:hover {
+.drop-kicker {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.drop:hover,
+.drop:focus-within {
   border-color: var(--accent);
   color: var(--text);
+  background: #fff7f1;
+}
+
+.preview-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
 }
 
 #preview {
   display: block;
-  width: 140px;
-  height: 140px;
-  margin: 0 auto 16px;
-  background: #000;
+  width: 180px;
+  height: 180px;
+  background: var(--preview);
   border: 1px solid var(--stroke);
-  image-rendering: pixelated;
+  border-radius: 18px;
 }
 
 button {
   display: block;
   width: 100%;
-  height: 40px;
+  height: 48px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   background: var(--accent);
-  color: #111318;
+  color: #fffaf5;
+  font-size: 0.95rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
   cursor: pointer;
 }
 
+button:hover:not(:disabled) {
+  background: #9a3d37;
+}
+
 button:disabled {
-  opacity: 0.4;
+  opacity: 0.38;
   cursor: not-allowed;
 }
 
 .status,
 .result {
-  margin: 16px 0 0;
+  margin: 18px 0 0;
+}
+
+.result {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+}
+
+.result-kicker {
+  margin: 0 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .result-label {
   margin: 0;
-  font-size: 22px;
+  font-family: Palatino, "Palatino Linotype", "Iowan Old Style", "Times New Roman", serif;
+  font-size: 1.85rem;
+  font-weight: 500;
+}
+
+.result-meta {
+  margin: 6px 0 0;
+}
+
+.classes-lede {
+  margin: 0 0 16px;
+  font-size: 0.92rem;
 }
 
 .classes ul {
   margin: 0;
-  padding: 0 0 0 18px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.classes li {
+  color: var(--muted);
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #f6eee6;
+}
+
+.classes li.is-match {
+  color: var(--text);
+  background: var(--accent-soft);
+  font-weight: 600;
 }
 
 @media (max-width: 720px) {
   .page {
     grid-template-columns: 1fr;
-    padding-top: 28px;
+    padding-top: 32px;
   }
 }

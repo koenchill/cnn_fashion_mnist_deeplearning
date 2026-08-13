@@ -24,7 +24,7 @@ from backend.app.core.security import (
     require_predict_auth,
 )
 from backend.app.core.uploads import validate_upload
-from backend.app.services.inference import predict_bytes
+from backend.app.services.inference import get_interpreter, predict_bytes
 
 
 def _raise_predict_error(
@@ -61,16 +61,40 @@ def create_app() -> FastAPI:
 
     @application.get("/health")
     def health_check():
+        """Liveness: process is up. Does not load TFLite (use GET /ready)."""
         try:
-            model_loaded = MODEL_PATH.exists()
+            model_present = MODEL_PATH.exists()
         except OSError:
-            model_loaded = False
+            model_present = False
         except Exception:
             error_logger.exception("unhandled_health_error")
             raise HTTPException(status_code=500, detail="Internal server error") from None
         return {
             "status": "healthy",
-            "model_loaded": model_loaded,
+            "model_present": model_present,
+            "model_path": MODEL_PATH.name,
+        }
+
+    @application.get("/ready")
+    def ready_check():
+        """Readiness: TFLite interpreter loaded. Probe this, not /health."""
+        try:
+            get_interpreter()
+        except ModelUnavailableError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail=public_detail(
+                    production=settings.is_production,
+                    public="Model not ready",
+                    debug=str(exc),
+                ),
+            ) from None
+        except Exception:
+            error_logger.exception("unhandled_ready_error")
+            raise HTTPException(status_code=500, detail="Internal server error") from None
+        return {
+            "status": "ready",
+            "model_loaded": True,
             "model_path": MODEL_PATH.name,
         }
 

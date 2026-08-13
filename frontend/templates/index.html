@@ -4,47 +4,52 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="api-base" content="{{ api_browser_base }}" />
-    <title>Fashion-MNIST Classifier</title>
+    <title>The Closet — Garment classifier</title>
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
     <main class="page">
       <header>
-        <p class="eyebrow">Fashion-MNIST</p>
-        <h1>Garment classifier</h1>
+        <p class="eyebrow">The closet</p>
+        <h1>What are you wearing?</h1>
         <p class="lede">
-          Upload a clothing photo. Nginx sends the page from the FastAPI UI and
-          the prediction to the TFLite backend.
+          Drop in a photo. We will name the piece — dress, sneaker, coat, and
+          the rest of a ten-item wardrobe.
         </p>
       </header>
 
       <section class="panel">
         <label class="drop" for="file-input">
           <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+          <span class="drop-kicker">Your photo</span>
           <span id="drop-label">Choose or drop an image</span>
         </label>
-        <canvas id="preview" width="140" height="140" aria-label="Preview"></canvas>
-        <button id="predict" type="button" disabled>Predict</button>
+        <div class="preview-wrap">
+          <canvas id="preview" width="180" height="180" aria-label="Preview"></canvas>
+        </div>
+        <button id="predict" type="button" disabled>See the match</button>
         <p id="status" class="status" role="status"></p>
         <div id="result" class="result" hidden>
+          <p class="result-kicker">This looks like</p>
           <p class="result-label" id="result-label"></p>
           <p class="result-meta" id="result-meta"></p>
         </div>
       </section>
 
       <aside class="classes">
-        <h2>Classes</h2>
+        <h2>Wardrobe</h2>
+        <p class="classes-lede">Ten labels the model knows by heart.</p>
         <ul>
-          <li>T-shirt/top</li>
-          <li>Trouser</li>
-          <li>Pullover</li>
-          <li>Dress</li>
-          <li>Coat</li>
-          <li>Sandal</li>
-          <li>Shirt</li>
-          <li>Sneaker</li>
-          <li>Bag</li>
-          <li>Ankle boot</li>
+          <li data-label="T-shirt/top">T-shirt / top</li>
+          <li data-label="Trouser">Trouser</li>
+          <li data-label="Pullover">Pullover</li>
+          <li data-label="Dress">Dress</li>
+          <li data-label="Coat">Coat</li>
+          <li data-label="Sandal">Sandal</li>
+          <li data-label="Shirt">Shirt</li>
+          <li data-label="Sneaker">Sneaker</li>
+          <li data-label="Bag">Bag</li>
+          <li data-label="Ankle boot">Ankle boot</li>
         </ul>
       </aside>
     </main>

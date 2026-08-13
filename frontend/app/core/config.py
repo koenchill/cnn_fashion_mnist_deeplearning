@@ -10,6 +10,6 @@ FRONTEND_ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES_DIR = FRONTEND_ROOT / "templates"
 STATIC_DIR = FRONTEND_ROOT / "static"
 
-# Browser calls this prefix. Behind nginx it is /api (rewritten to the backend).
-# Locally, start_frontend.bat sets this to http://127.0.0.1:8000.
+# Browser calls this prefix (same origin). The frontend BFF injects API_TOKEN
+# when proxying to BACKEND_BASE. Direct backend URL is only for local CORS demos.
 API_BROWSER_BASE = os.getenv("API_BROWSER_BASE", "/api").rstrip("/")

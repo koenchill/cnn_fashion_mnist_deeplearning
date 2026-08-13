@@ -8,7 +8,7 @@ image:
 
 env:
   modelPath: "model_dynamic_quant.tflite"
-  workers: "4"
+  workers: "2"
   appEnv: "production"
   allowAnonPredict: "false"
   maxUploadBytes: "1048576"

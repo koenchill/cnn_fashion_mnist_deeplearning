@@ -22,7 +22,28 @@ def test_health_reports_model_filename(client: TestClient):
     body = response.json()
     assert body["status"] == "healthy"
     assert body["model_path"] == "model_dynamic_quant.tflite"
-    assert "model_loaded" in body
+    assert "model_present" in body
+
+
+def test_ready_without_interpreter_is_503(client: TestClient):
+    response = client.get("/ready")
+    assert response.status_code == 503
+    assert "Model" in response.json()["detail"] or "TensorFlow" in response.json()["detail"] or "ready" in response.json()["detail"].lower()
+
+
+def test_ready_with_mocked_interpreter_is_200(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
+    fake = FakeInterpreter(np.zeros((1, 10), dtype=np.float32))
+    monkeypatch.setattr(
+        "backend.app.main.get_interpreter",
+        lambda: (fake, [{"index": 0}], [{"index": 0}]),
+    )
+    response = client.get("/ready")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "ready"
+    assert body["model_loaded"] is True
 
 
 def test_predict_without_model_returns_500(client: TestClient):

@@ -36,6 +36,11 @@ def test_static_assets_are_served():
     assert "${apiBase}/predict" in js.text
     assert "function formatDetail" in js.text
     assert "backend.app" not in js.text
+    assert "X-API-Key" not in js.text
+    assert "Authorization" not in js.text
+    assert "--bg: #f4ede4" in css.text
+    assert "#111318" not in css.text
+    assert "id=\"file-input\"" in client.get("/").text
 
 
 def test_index_template_failure_does_not_leak(monkeypatch):

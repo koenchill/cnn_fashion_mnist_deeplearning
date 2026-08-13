@@ -10,9 +10,12 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_k8s_deployment_probes_health_on_api_port():
     text = (ROOT / "infra" / "k8s" / "deployment.yaml").read_text(encoding="utf-8")
     assert "path: /health" in text
+    assert "path: /ready" in text
+    live = text.index("livenessProbe:")
+    ready = text.index("readinessProbe:")
+    assert text.find("path: /health", live, ready) != -1
+    assert text.find("path: /ready", ready) != -1
     assert "containerPort: 8000" in text
-    assert "livenessProbe:" in text
-    assert "readinessProbe:" in text
     assert "APP_ENV" in text
     assert "API_TOKEN" in text
     assert "memory: \"2Gi\"" in text
@@ -52,11 +55,15 @@ def test_helm_chart_joins_frontend_and_backend():
     chart = ROOT / "infra" / "helm" / "fashion-mnist-chart"
     ingress = (chart / "templates" / "ingress.yaml").read_text(encoding="utf-8")
     frontend = (chart / "templates" / "deployment-frontend.yaml").read_text(encoding="utf-8")
+    backend = (chart / "templates" / "deployment.yaml").read_text(encoding="utf-8")
     values = (chart / "values.yaml").read_text(encoding="utf-8")
-    assert "path: /api(/|$)(.*)" in ingress
-    assert "fashion-mnist.fullname" in ingress and "-frontend" in ingress
+    assert "path: /" in ingress
+    assert "-frontend" in ingress
+    assert "BACKEND_BASE" in frontend
+    assert "API_TOKEN" in frontend
     assert "component: frontend" in frontend
     assert "API_BROWSER_BASE" in frontend
+    assert "path: /ready" in backend
     assert "frontend:" in values
     assert "targetPort: 8001" in values
     assert "app.kubernetes.io/component: backend" in (
