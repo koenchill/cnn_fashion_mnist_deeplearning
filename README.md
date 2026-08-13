@@ -12,6 +12,7 @@ Active development is on **`dev`**.
 | Backend API | Done — `backend/app` (`GET /health`, `POST /predict`) |
 | Frontend UI | Done — `frontend/app` FastAPI + Jinja templates |
 | nginx join | Done — `/` → frontend, `/api/` → backend |
+| QA tests | Done — `tests/` unit, contract, security, integration + `.github/workflows/qa.yml` |
 | TFLite weights | Not in git — export `backend/artifacts/model_dynamic_quant.tflite` |
 | Docker | Compose stacks under `infra/docker/` |
 | Kubernetes / Helm / Argo CD | Draft — example hosts, placeholder secrets |
@@ -47,7 +48,14 @@ Active development is on **`dev`**.
 │   ├── github/
 │   └── terraform/
 │       └── data/                 # env values only
+├── tests/                        # QA checkpoints (no TensorFlow required)
+│   ├── unit/
+│   ├── contract/
+│   ├── security/
+│   └── integration/
+├── .github/workflows/qa.yml
 ├── requirements.txt
+├── requirements-test.txt
 └── README.md
 ```
 
@@ -66,6 +74,15 @@ pip install -r requirements.txt
 ```
 
 Export `backend/artifacts/model_dynamic_quant.tflite` from `notebooks/train_cnn.ipynb`. `/predict` returns 500 until that file exists.
+
+## QA
+
+Checkpoints cover preprocess (28×28 grayscale), API contracts, upload rejection, nginx `/` vs `/api/` split, Docker image boundaries, k8s health probes, and Terraform `data/` vs `.tf` separation. Inference tests mock TFLite so CI does not need the model file or TensorFlow.
+
+```bash
+pip install -r requirements-test.txt
+pytest
+```
 
 ## Local run (no nginx)
 

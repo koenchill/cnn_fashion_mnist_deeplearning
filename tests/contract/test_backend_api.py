@@ -1,0 +1,60 @@
+"""Contract: backend health and predict checkpoints."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.app.core.config import CLASS_NAMES
+from backend.app.main import app
+from tests.conftest import FakeInterpreter, png_bytes
+
+
+@pytest.fixture
+def client():
+    return TestClient(app)
+
+
+def test_health_reports_model_filename(client: TestClient):
+    response = client.get("/health")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "healthy"
+    assert body["model_path"] == "model_dynamic_quant.tflite"
+    assert "model_loaded" in body
+
+
+def test_predict_without_model_returns_500(client: TestClient):
+    response = client.post(
+        "/predict",
+        files={"file": ("shirt.png", png_bytes(), "image/png")},
+    )
+    assert response.status_code == 500
+    detail = response.json()["detail"]
+    assert "Model missing" in detail or "TensorFlow" in detail
+
+
+def test_predict_with_mocked_interpreter_returns_class_contract(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+):
+    probs = np.zeros((1, 10), dtype=np.float32)
+    probs[0, 1] = 0.91
+    fake = FakeInterpreter(probs)
+    monkeypatch.setattr(
+        "backend.app.services.inference.get_interpreter",
+        lambda: (fake, [{"index": 0}], [{"index": 0}]),
+    )
+
+    response = client.post(
+        "/predict",
+        files={"file": ("pair.png", png_bytes(), "image/png")},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["prediction"] == CLASS_NAMES[1]
+    assert body["class_id"] == 1
+    assert body["confidence"] == 0.91
+    assert body["filename"] == "pair.png"
+    assert fake.last_input is not None
+    assert fake.last_input.shape == (1, 28, 28, 1)

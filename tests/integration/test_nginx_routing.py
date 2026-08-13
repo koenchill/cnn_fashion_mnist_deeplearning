@@ -1,0 +1,43 @@
+"""Integration: nginx joins frontend and backend without mixing ports in the browser."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DOCKER = ROOT / "infra" / "docker"
+
+
+def _read(name: str) -> str:
+    return (DOCKER / name).read_text(encoding="utf-8")
+
+
+def test_nginx_routes_api_prefix_to_backend_and_root_to_frontend():
+    conf = _read("nginx.conf")
+    assert "server fashion-mnist-frontend:8001" in conf
+    assert "server fashion-mnist-api:8000" in conf
+    assert "location /api/" in conf
+    assert "proxy_pass http://backend/;" in conf
+    assert "proxy_pass http://frontend;" in conf
+    assert "client_max_body_size 10m" in conf
+    api_at = conf.index("location /api/")
+    root_at = conf.rindex("location / {")
+    assert api_at < root_at, "/api/ must be declared before / so it is not swallowed"
+
+
+def test_tls_nginx_keeps_the_same_split():
+    conf = _read("nginx.tls.conf")
+    assert "location /api/" in conf
+    assert "proxy_pass http://backend/;" in conf
+    assert "proxy_pass http://frontend;" in conf
+
+
+def test_nginx_compose_wires_both_apps_and_browser_api_prefix():
+    compose = _read("docker-compose.nginx.yml")
+    assert "fashion-mnist-api:" in compose
+    assert "fashion-mnist-frontend:" in compose
+    assert "nginx:" in compose
+    assert "API_BROWSER_BASE=/api" in compose
+    assert "Dockerfile.frontend" in compose
+    assert "ports:" in compose
+    assert '"80:80"' in compose

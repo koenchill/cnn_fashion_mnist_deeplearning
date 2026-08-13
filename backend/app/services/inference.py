@@ -14,6 +14,14 @@ _input_details = None
 _output_details = None
 
 
+def reset_interpreter() -> None:
+    """Clear the cached TFLite interpreter (used by tests)."""
+    global _interpreter, _input_details, _output_details
+    _interpreter = None
+    _input_details = None
+    _output_details = None
+
+
 def get_interpreter():
     """Load the quantized TFLite model on first use."""
     global _interpreter, _input_details, _output_details
@@ -41,8 +49,8 @@ def preprocess_image(file_bytes: bytes) -> np.ndarray:
 
 
 def predict_bytes(file_bytes: bytes) -> dict:
-    interpreter, input_details, output_details = get_interpreter()
     input_tensor = preprocess_image(file_bytes)
+    interpreter, input_details, output_details = get_interpreter()
     interpreter.set_tensor(input_details[0]["index"], input_tensor)
     interpreter.invoke()
     output_data = interpreter.get_tensor(output_details[0]["index"])

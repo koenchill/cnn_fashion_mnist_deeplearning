@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from PIL import UnidentifiedImageError
 
 from backend.app.core.config import MODEL_PATH
 from backend.app.services.inference import predict_bytes
@@ -35,7 +36,12 @@ async def predict(file: UploadFile = File(...)):
         result = predict_bytes(file_bytes)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
-    except Exception as exc:
+    except ModuleNotFoundError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="TensorFlow is required for TFLite inference.",
+        ) from exc
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=f"Invalid image format: {exc}") from exc
 
     result["filename"] = file.filename

@@ -22,6 +22,7 @@ def health_check():
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
     return templates.TemplateResponse(
-        "index.html",
-        {"request": request, "api_browser_base": API_BROWSER_BASE},
+        request=request,
+        name="index.html",
+        context={"api_browser_base": API_BROWSER_BASE},
     )
