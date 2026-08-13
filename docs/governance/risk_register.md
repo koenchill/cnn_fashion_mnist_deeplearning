@@ -12,4 +12,5 @@
 | CYB-05 | In-process rate limit is per worker | nginx `limit_req` on `/api/predict`; ingress limit-rps; Python limiter keys forwarded client IP only from trusted proxies | Medium until a shared store/WAF | 2026-11-01 |
 | CYB-06 | Shared static API_TOKEN | BFF injects token, `X-Workload-Id`, and a short-lived request MAC; replayed MACs are rejected in-process; IRSA for S3 only; mTLS is opt-in lab overlay | Medium until a real IdP | 2026-11-01 |
 | CYB-07 | Missing request correlation | `X-Request-Id` on API, BFF, and nginx; JSON predict audit includes it | Low | 2026-11-01 |
+| CYB-08 | Single-node replica pile-up / slow ready | startupProbe + topology spread + preStop; BFF rate limit on `/api/predict` | Medium until a real cluster | 2026-11-01 |
 | GOV-01 | Readers infer FedRAMP/NIST certification | Explicit non-claims + tests | Low | 2026-11-01 |

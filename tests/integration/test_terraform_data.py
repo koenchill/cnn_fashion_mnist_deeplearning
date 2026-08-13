@@ -83,3 +83,19 @@ def test_aws_modules_and_bootstrap_exist():
     assert "cloudwatch_frontend" in outputs
 
 
+def test_aws_encryption_and_tls_only_s3_are_declared():
+    main = (TF / "main.tf").read_text(encoding="utf-8")
+    kms = (TF / "modules" / "kms" / "main.tf").read_text(encoding="utf-8")
+    ecr = (TF / "modules" / "ecr" / "main.tf").read_text(encoding="utf-8")
+    eks = (TF / "modules" / "eks" / "main.tf").read_text(encoding="utf-8")
+    assert "enable_key_rotation     = true" in kms
+    assert "scan_on_push = true" in ecr
+    assert "encryption_type = \"KMS\"" in ecr
+    assert "encryption_config" in eks
+    assert 'resources = ["secrets"]' in eks
+    assert "block_public_acls" in main
+    assert "aws:kms" in main
+    assert "aws_s3_bucket_policy" in main
+    assert "aws:SecureTransport" in main
+
+

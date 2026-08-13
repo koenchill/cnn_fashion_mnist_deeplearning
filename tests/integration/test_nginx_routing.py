@@ -26,6 +26,7 @@ def test_nginx_routes_api_prefix_to_frontend_bff_and_root_to_frontend():
     assert "X-Content-Type-Options nosniff" in conf
     assert "X-Frame-Options DENY" in conf
     assert "X-Request-Id $fashion_request_id" in conf
+    assert "add_header X-Request-Id $fashion_request_id always" in conf
     assert "$request_id" in conf
     predict_at = conf.index("location = /api/predict")
     api_at = conf.index("location /api/")

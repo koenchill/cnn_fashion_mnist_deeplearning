@@ -8,6 +8,7 @@ import hmac
 import pytest
 from fastapi.testclient import TestClient
 
+from frontend.app.core.security import reset_rate_limiter
 from frontend.app.main import app
 from tests.conftest import png_bytes
 
@@ -105,6 +106,18 @@ def test_bff_predict_rejects_oversize_body(monkeypatch: pytest.MonkeyPatch):
     )
     assert response.status_code == 413
     assert "X-Request-Id" in response.headers
+
+
+def test_bff_predict_rate_limit_returns_429(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("BACKEND_BASE", "http://fashion-mnist-api:8000")
+    monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "1")
+    monkeypatch.setattr("frontend.app.bff._httpx_client", lambda: _FakeAsyncClient())
+    reset_rate_limiter()
+    files = {"file": ("shirt.png", png_bytes(), "image/png")}
+    assert client.post("/api/predict", files=files).status_code != 429
+    blocked = client.post("/api/predict", files=files)
+    assert blocked.status_code == 429
+    assert blocked.json()["detail"] == "Rate limit exceeded"
 
 
 def test_bff_health_does_not_send_token(monkeypatch: pytest.MonkeyPatch):

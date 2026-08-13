@@ -20,4 +20,6 @@ Maps implemented controls to evidence. Not a certification or ATO claim.
 | Intended use | AI RMF Govern/Map | `intended_use.md` | `tests/security/test_governance_docs.py` |
 | FedRAMP alignment | mapping only | `fedramp_control_mapping.md` | claims tests |
 | Network split | SC-7 / Zero Trust | nginx `/` vs `/api/` to frontend BFF | `tests/integration/test_nginx_routing.py` |
+| Branch protection | CM-2 / SA-11 | Required job names | `docs/governance/branch_protection.md` |
+| S3 TLS-only | SC-8 / SC-13 mapping | Deny `aws:SecureTransport=false` | `tests/integration/test_terraform_data.py` |
 | TLS + HSTS | SC-8 | `nginx.tls.conf` | nginx tests |

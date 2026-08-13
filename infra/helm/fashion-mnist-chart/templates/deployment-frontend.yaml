@@ -20,6 +20,7 @@ spec:
       serviceAccountName: {{ .Values.frontend.serviceAccount.name }}
       {{- end }}
       automountServiceAccountToken: false
+      {{- include "fashion-mnist.podPlacement" (include "fashion-mnist.frontendSelectorLabels" .) | nindent 6 }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -49,6 +50,8 @@ spec:
               value: {{ .Values.frontend.env.workloadId | quote }}
             - name: MAX_UPLOAD_BYTES
               value: {{ .Values.env.maxUploadBytes | quote }}
+            - name: RATE_LIMIT_PER_MINUTE
+              value: {{ .Values.env.rateLimitPerMinute | quote }}
             - name: API_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -73,18 +76,26 @@ spec:
             {{- end }}
           resources:
             {{- toYaml .Values.frontend.resources | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.frontend.service.targetPort }}
+            periodSeconds: 5
+            failureThreshold: 6
           livenessProbe:
             httpGet:
               path: /health
               port: {{ .Values.frontend.service.targetPort }}
-            initialDelaySeconds: 10
             periodSeconds: 10
           readinessProbe:
             httpGet:
               path: /health
               port: {{ .Values.frontend.service.targetPort }}
-            initialDelaySeconds: 5
             periodSeconds: 5
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
       volumes:
         - name: tmp
           emptyDir: {}

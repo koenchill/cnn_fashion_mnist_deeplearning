@@ -17,6 +17,7 @@ REQUIRED = [
     "fedramp_control_mapping.md",
     "control_traceability.md",
     "risk_register.md",
+    "branch_protection.md",
 ]
 
 
@@ -49,6 +50,25 @@ def test_supply_chain_files_exist_and_do_not_claim_ato():
     assert "@koenchill" in owners
     assert "package-ecosystem: pip" in dependabot
     assert "package-ecosystem: github-actions" in dependabot
+
+
+def test_branch_protection_names_match_workflows():
+    doc = (GOV / "branch_protection.md").read_text(encoding="utf-8")
+    ci = (ROOT / ".github" / "workflows" / "ci-security.yml").read_text(encoding="utf-8")
+    iac = (ROOT / ".github" / "workflows" / "iac.yml").read_text(encoding="utf-8")
+    qa = (ROOT / ".github" / "workflows" / "qa.yml").read_text(encoding="utf-8")
+    for name in ("sast", "sca", "dast", "join-smoke"):
+        assert f"name: {name}" in ci
+        assert name in doc
+    assert "name: helm-lint" in iac
+    assert "name: terraform-plan" in iac
+    assert "name: pytest" in qa
+    assert "helm-lint" in doc
+    scorecard = (ROOT / "infra" / "github" / "workflows" / "scorecard.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "DRAFT" in scorecard
+    assert "workflow_dispatch" in scorecard
 
 
 def test_readme_describes_bff_tflite_and_iac():

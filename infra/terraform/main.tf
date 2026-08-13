@@ -154,6 +154,24 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "models" {
   }
 }
 
+resource "aws_s3_bucket_policy" "models_tls_only" {
+  count  = local.enable_aws
+  bucket = aws_s3_bucket.models[0].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "DenyInsecureTransport"
+      Effect    = "Deny"
+      Principal = "*"
+      Action    = "s3:*"
+      Resource  = [aws_s3_bucket.models[0].arn, "${aws_s3_bucket.models[0].arn}/*"]
+      Condition = {
+        Bool = { "aws:SecureTransport" = "false" }
+      }
+    }]
+  })
+}
+
 resource "aws_iam_role_policy" "api_irsa_model" {
   count = local.enable_aws
   name  = "${local.name_prefix}-api-model-s3"

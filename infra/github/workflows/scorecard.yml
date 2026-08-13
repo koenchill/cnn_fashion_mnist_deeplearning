@@ -1,0 +1,22 @@
+# DRAFT (inactive). Do not copy unsigned @v* tags into .github/workflows/.
+# OpenSSF Scorecard is a repo hygiene signal, not a certification.
+name: OpenSSF Scorecard (draft)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: none
+  security-events: none
+
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: |
+          echo "Draft only. After branch protection is real, pin ossf/scorecard-action by SHA."
+          echo "This is not a certification or ATO gate."
+          echo "Do not apply this workflow as-is."
+          exit 1

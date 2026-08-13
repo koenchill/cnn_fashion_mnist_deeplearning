@@ -60,6 +60,7 @@ services:
       - API_TOKEN=${API_TOKEN:?API_TOKEN is required}
       - WORKLOAD_ID=${WORKLOAD_ID:-fashion-mnist-frontend}
       - MAX_UPLOAD_BYTES=1048576
+      - RATE_LIMIT_PER_MINUTE=60
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]

@@ -51,6 +51,26 @@ app.kubernetes.io/component: frontend
 {{- end -}}
 {{- end }}
 
+{{- define "fashion-mnist.podPlacement" -}}
+terminationGracePeriodSeconds: 30
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+{{ . | indent 8 }}
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+{{ . | indent 14 }}
+{{- end }}
+
 {{- define "fashion-mnist.containerSecurityContext" -}}
 allowPrivilegeEscalation: false
 readOnlyRootFilesystem: true

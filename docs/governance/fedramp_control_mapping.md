@@ -22,7 +22,7 @@ Use it as an engineering traceability aid.
 | SA-11 | Developer security testing | SAST Bandit/Semgrep + pytest security suite | `ci-security.yml`, `tests/security/` |
 | SC-5 | Denial of service (partial) | Upload cap 1 MiB; rate limit; nginx `client_max_body_size 1m` | `test_upload_validation.py`, nginx tests |
 | SC-7 | Boundary protection | nginx publishes UI; BFF calls ClusterIP API; NetworkPolicy allows frontend → API and restricts frontend egress | `test_nginx_routing.py`, `networkpolicy.yaml` |
-| SC-8 | Transmission confidentiality | TLS server block + HSTS in `nginx.tls.conf` | `test_nginx_routing.py` |
+| SC-8 | Transmission confidentiality | TLS server block + HSTS in `nginx.tls.conf`; S3 deny insecure transport | `test_nginx_routing.py`, `test_terraform_data.py` |
 | SI-10 | Information input validation | Content-type, magic bytes, markup reject | `test_upload_validation.py`, `test_prompt_injection.py` |
 | SI-11 | Error handling | Production messages do not echo exception text | `test_config_fail_closed.py` / auth tests |
 

@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import re
+import threading
+import time
 import uuid
 
+from fastapi import HTTPException, Request
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -30,6 +34,53 @@ def content_security_policy() -> str:
 
 
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{8,128}$")
+
+
+class RateLimiter:
+    def __init__(self) -> None:
+        self._hits: dict[str, list[float]] = {}
+        self._lock = threading.Lock()
+
+    def reset(self) -> None:
+        with self._lock:
+            self._hits.clear()
+
+    def allow(self, key: str, limit: int, window_sec: float = 60.0) -> bool:
+        now = time.monotonic()
+        with self._lock:
+            stamps = [stamp for stamp in self._hits.get(key, []) if now - stamp < window_sec]
+            if len(stamps) >= limit:
+                self._hits[key] = stamps
+                return False
+            stamps.append(now)
+            self._hits[key] = stamps
+            return True
+
+
+_rate_limiter = RateLimiter()
+
+
+def reset_rate_limiter() -> None:
+    _rate_limiter.reset()
+
+
+def _rate_limit_key(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    if forwarded:
+        return forwarded
+    return request.client.host if request.client else "unknown"
+
+
+def enforce_predict_rate_limit(request: Request) -> None:
+    raw = os.getenv("RATE_LIMIT_PER_MINUTE", "60").strip() or "60"
+    try:
+        limit = int(raw)
+    except ValueError:
+        limit = 60
+    if limit <= 0:
+        limit = 60
+    if not _rate_limiter.allow(_rate_limit_key(request), limit):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded")
 
 _SECURITY_HEADERS = (
     ("X-Content-Type-Options", "nosniff"),

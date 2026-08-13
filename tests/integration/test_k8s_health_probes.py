@@ -11,6 +11,11 @@ def test_k8s_deployment_probes_health_on_api_port():
     text = (ROOT / "infra" / "k8s" / "deployment.yaml").read_text(encoding="utf-8")
     assert "path: /health" in text
     assert "path: /ready" in text
+    assert "startupProbe:" in text
+    assert "terminationGracePeriodSeconds: 30" in text
+    assert "topologySpreadConstraints:" in text
+    assert "podAntiAffinity:" in text
+    assert "ssl-redirect" in text
     live = text.index("livenessProbe:")
     ready = text.index("readinessProbe:")
     assert text.find("path: /health", live, ready) != -1
@@ -47,6 +52,7 @@ def test_k8s_network_policy_limits_api_ingress():
     assert "name: fashion-mnist-frontend" in text
     assert "port: 8000" in text
     assert "port: 8001" in text
+    assert "ingress-nginx" in text
     assert "Egress" in text
     assert "port: 443" not in text
 
@@ -74,6 +80,7 @@ def test_gitops_manifests_are_marked_draft():
         ROOT / "infra" / "k8s" / "default-deny-networkpolicy.yaml",
         ROOT / "infra" / "k8s" / "resourcequota.yaml",
         ROOT / "infra" / "k8s" / "pdb.yaml",
+        ROOT / "infra" / "github" / "workflows" / "scorecard.yml",
     )
     for path in paths:
         text = path.read_text(encoding="utf-8")
@@ -103,6 +110,9 @@ def test_helm_chart_joins_frontend_and_backend():
     assert "component: frontend" in frontend
     assert "API_BROWSER_BASE" in frontend
     assert "path: /ready" in backend
+    assert "startupProbe" in backend
+    assert "podPlacement" in backend
+    assert "ssl-redirect" in values
     assert "fetch-tflite" in backend
     assert "s3://" in backend
     assert "serviceAccountName" in backend
@@ -125,6 +135,7 @@ def test_helm_chart_joins_frontend_and_backend():
     assert "component: frontend" in np_text
     assert "fashion-mnist.frontendSelectorLabels" in np_text
     assert "default-deny" in np_text
+    assert "ingress-nginx" in np_text
     assert "kind: PodDisruptionBudget" in (chart / "templates" / "pdb.yaml").read_text(
         encoding="utf-8"
     )

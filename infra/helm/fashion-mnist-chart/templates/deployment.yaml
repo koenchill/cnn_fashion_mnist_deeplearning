@@ -21,6 +21,7 @@ spec:
       {{- if .Values.serviceAccount.create }}
       serviceAccountName: {{ .Values.serviceAccount.name }}
       {{- end }}
+      {{- include "fashion-mnist.podPlacement" (include "fashion-mnist.backendSelectorLabels" .) | nindent 6 }}
       securityContext:
         {{- if not .Values.model.fetchFromS3 }}
         runAsNonRoot: true
@@ -115,18 +116,26 @@ spec:
             {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.service.targetPort }}
+            periodSeconds: 5
+            failureThreshold: 18
           livenessProbe:
             httpGet:
               path: /health
               port: {{ .Values.service.targetPort }}
-            initialDelaySeconds: 15
             periodSeconds: 10
           readinessProbe:
             httpGet:
               path: /ready
               port: {{ .Values.service.targetPort }}
-            initialDelaySeconds: 20
-            periodSeconds: 10
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
       volumes:
         - name: tmp
           emptyDir: {}

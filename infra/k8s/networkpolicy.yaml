@@ -42,7 +42,12 @@ spec:
     - Ingress
     - Egress
   ingress:
-    - ports:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+          podSelector: {}
+      ports:
         - protocol: TCP
           port: 8001
   egress:

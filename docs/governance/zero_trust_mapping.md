@@ -12,7 +12,7 @@ Mapped to identity, workload, network, application, data, visibility, and govern
 | Application | nginx `limit_req` on `/api/predict`; Python limiter uses forwarded client IP only from trusted proxies; 1 MiB streamed upload cap; trusted hosts; security headers | Shared store/WAF when AWS is real |
 | Data | No secrets in git; TFLite not committed; audit without pixels | Encrypt volumes/registry in the real cloud account |
 | Visibility | JSON predict audit with `X-Request-Id`; `/health` liveness and `/ready` interpreter probes | Central logs/metrics still out of scope |
-| Automation | `ci-security.yml` SAST/SCA/DAST/join-smoke; `iac.yml` Helm+Terraform; QA pytest | Branch protection should require `sast`, `sca`, `dast`, `iac` |
+| Automation | `ci-security.yml` SAST/SCA/DAST/join-smoke; `iac.yml` Helm+Terraform; QA pytest | Required checks listed in `branch_protection.md` |
 | Governance | Intended use, AI RMF profile, FedRAMP *mapping* | Signed residual-risk acceptance before a real ATO path |
 
 ## Environment expectations

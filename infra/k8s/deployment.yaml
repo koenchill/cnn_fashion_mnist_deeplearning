@@ -36,6 +36,23 @@ spec:
     spec:
       serviceAccountName: fashion-mnist-api
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: fashion-mnist-api
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app: fashion-mnist-api
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -99,18 +116,26 @@ spec:
           limits:
             memory: "4Gi"
             cpu: "2000m"
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          periodSeconds: 5
+          failureThreshold: 18
         livenessProbe:
           httpGet:
             path: /health
             port: 8000
-          initialDelaySeconds: 15
           periodSeconds: 10
         readinessProbe:
           httpGet:
             path: /ready
             port: 8000
-          initialDelaySeconds: 20
-          periodSeconds: 10
+          periodSeconds: 5
+        lifecycle:
+          preStop:
+            exec:
+              command: ["sleep", "5"]
       volumes:
       - name: tmp
         emptyDir: {}
@@ -150,6 +175,23 @@ spec:
     spec:
       serviceAccountName: fashion-mnist-frontend
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: fashion-mnist-frontend
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app: fashion-mnist-frontend
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -183,6 +225,8 @@ spec:
           value: "fashion-mnist-frontend"
         - name: MAX_UPLOAD_BYTES
           value: "1048576"
+        - name: RATE_LIMIT_PER_MINUTE
+          value: "60"
         - name: API_TOKEN
           valueFrom:
             secretKeyRef:
@@ -199,18 +243,26 @@ spec:
           limits:
             memory: "128Mi"
             cpu: "200m"
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8001
+          periodSeconds: 5
+          failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /health
             port: 8001
-          initialDelaySeconds: 10
           periodSeconds: 10
         readinessProbe:
           httpGet:
             path: /health
             port: 8001
-          initialDelaySeconds: 5
           periodSeconds: 5
+        lifecycle:
+          preStop:
+            exec:
+              command: ["sleep", "5"]
       volumes:
       - name: tmp
         emptyDir: {}
@@ -240,6 +292,8 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-body-size: "1m"
     nginx.ingress.kubernetes.io/limit-rps: "1"
     nginx.ingress.kubernetes.io/limit-burst-multiplier: "5"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
 spec:
   tls:
   - hosts:

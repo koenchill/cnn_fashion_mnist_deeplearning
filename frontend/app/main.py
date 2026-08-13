@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from frontend.app.bff import forward
 from frontend.app.core.config import API_BROWSER_BASE, STATIC_DIR, TEMPLATES_DIR
 from frontend.app.core.errors import install_exception_handlers, logger as error_logger
-from frontend.app.core.security import SecurityHeadersMiddleware
+from frontend.app.core.security import SecurityHeadersMiddleware, enforce_predict_rate_limit
 
 app = FastAPI(title="Fashion-MNIST Classifier UI", version="1.0.0")
 app.add_middleware(SecurityHeadersMiddleware)
@@ -36,6 +36,7 @@ async def proxy_api_ready(request: Request):
 
 @app.post("/api/predict")
 async def proxy_api_predict(request: Request):
+    enforce_predict_rate_limit(request)
     return await forward(request, "/predict", inject_token=True)
 
 
