@@ -1,0 +1,36 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fashion-mnist-production
+  namespace: argocd
+  labels:
+    env: production
+    app.kubernetes.io/part-of: fashion-mnist
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: production-project
+  source:
+    repoURL: 'https://github.com/koenchill/cnn_fashion_mnist_deeplearning.git'
+    targetRevision: main
+    path: infra/helm/fashion-mnist-chart
+    helm:
+      valueFiles:
+        - ../values-production.yaml
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: production
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+      - ApplyOutOfSyncOnly=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

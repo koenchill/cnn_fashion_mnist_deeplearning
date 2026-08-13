@@ -1,0 +1,46 @@
+replicaCount: 5
+
+image:
+  repository: ghcr.io/yourorg/fashion-mnist-api
+  pullPolicy: IfNotPresent
+  tag: "v1.0.0"
+
+env:
+  modelPath: "model_dynamic_quant.tflite"
+  workers: "4"
+
+resources:
+  requests:
+    cpu: "500m"
+    memory: "512Mi"
+  limits:
+    cpu: "1000m"
+    memory: "1Gi"
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+  hosts:
+    - host: api.yourdomain.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: fashion-mnist-prod-tls
+      hosts:
+        - api.yourdomain.com
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80

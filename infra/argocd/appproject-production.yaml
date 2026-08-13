@@ -1,0 +1,63 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: production-project
+  namespace: argocd
+  labels:
+    env: production
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: Restricted ArgoCD AppProject for Production deployments
+
+  # Allow deployment only from authorized Git repositories
+  sourceRepos:
+    - 'https://github.com/koenchill/cnn_fashion_mnist_deeplearning.git'
+
+  # Restrict deployments strictly to the production namespace on the local cluster
+  destinations:
+    - server: 'https://kubernetes.default.svc'
+      namespace: production
+
+  # Blacklist cluster-scoped administrative resources to enforce isolation
+  clusterResourceBlacklist:
+    - group: ''
+      kind: Node
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+
+  # Whitelist allowed namespaced resource kinds
+  namespaceResourceWhitelist:
+    - group: 'apps'
+      kind: 'Deployment'
+    - group: ''
+      kind: 'Service'
+    - group: 'networking.k8s.io'
+      kind: 'Ingress'
+    - group: 'autoscaling'
+      kind: 'HorizontalPodAutoscaler'
+    - group: ''
+      kind: 'ConfigMap'
+    - group: ''
+      kind: 'Secret'
+
+  # Project-level RBAC Roles mapped to Identity Provider (IdP) groups
+  roles:
+    # Read-only role for developers and auditors
+    - name: read-only
+      description: Read-only access to view production deployment status
+      policies:
+        - p, proj:production-project:read-only, applications, get, production-project/*, allow
+      groups:
+        - 'your-org:developers'
+        - 'your-org:auditors'
+
+    # Admin role for production deployment operations
+    - name: admin
+      description: Full operational access to sync and manage production deployments
+      policies:
+        - p, proj:production-project:admin, applications, *, production-project/*, allow
+      groups:
+        - 'your-org:prod-admins'

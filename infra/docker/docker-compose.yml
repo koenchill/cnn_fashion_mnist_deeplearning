@@ -1,10 +1,13 @@
 services:
   fashion-mnist-api:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
     image: fashion-mnist-api:v1
     container_name: fashion_mnist_service
     ports:
       - "8000:8000"
+    environment:
+      - MODEL_PATH=backend/artifacts/model_dynamic_quant.tflite
+      - WORKERS=4
     restart: unless-stopped

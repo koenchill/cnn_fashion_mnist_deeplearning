@@ -1,0 +1,39 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: sealed-secrets-key-expiration
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: sealed-secrets-controller
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+  - name: sealed-secrets-key-rotation.rules
+    rules:
+    - alert: SealedSecretsKeyExpiringSoon
+      expr: (sealed_secrets_key_certificate_expiry_seconds - time()) / 86400 < 30
+      for: 12h
+      labels:
+        severity: warning
+      annotations:
+        summary: "Sealed Secrets key expiring within 30 days"
+        description: "The active sealing key {{ $labels.key_name }} in {{ $labels.namespace }} expires in {{ $value | printf \"%.1f\" }} days."
+
+    - alert: SealedSecretsKeyExpirationCritical
+      expr: (sealed_secrets_key_certificate_expiry_seconds - time()) / 86400 < 7
+      for: 1h
+      labels:
+        severity: critical
+      annotations:
+        summary: "CRITICAL: Sealed Secrets key expiring within 7 days"
+        description: "The active sealing key {{ $labels.key_name }} in {{ $labels.namespace }} expires in {{ $value | printf \"%.1f\" }} days. Key renewal or re-encryption required immediately."
+
+    - alert: SealedSecretsKeyExpired
+      expr: (sealed_secrets_key_certificate_expiry_seconds - time()) <= 0
+      for: 0m
+      labels:
+        severity: page
+      annotations:
+        summary: "CRITICAL: Sealed Secrets key HAS EXPIRED"
+        description: "Sealing key {{ $labels.key_name }} in {{ $labels.namespace }} has expired. Controller cannot encrypt or decrypt new payloads with this key."

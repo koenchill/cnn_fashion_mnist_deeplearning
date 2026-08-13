@@ -1,0 +1,6 @@
+apiVersion: v2
+name: fashion-mnist-chart
+description: Helm chart for the Fashion-MNIST FastAPI TFLite inference service
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

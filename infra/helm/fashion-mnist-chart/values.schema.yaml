@@ -1,0 +1,53 @@
+replicaCount: int(min=1)
+
+image: include('image_spec')
+env: include('env_spec')
+resources: include('resources_spec')
+service: include('service_spec')
+ingress: include('ingress_spec')
+autoscaling: include('autoscaling_spec')
+
+---
+image_spec:
+  repository: str()
+  pullPolicy: enum('Always', 'Never', 'IfNotPresent')
+  tag: str()
+
+env_spec:
+  modelPath: str()
+  workers: str()
+
+resources_spec:
+  requests: map(str())
+  limits: map(str())
+
+service_spec:
+  type: enum('ClusterIP', 'NodePort', 'LoadBalancer')
+  port: int(min=1, max=65535)
+  targetPort: int(min=1, max=65535)
+
+ingress_spec:
+  enabled: bool()
+  className: str(required=False)
+  annotations: map(str(), required=False)
+  hosts: list(include('ingress_host_spec'))
+  tls: list(include('ingress_tls_spec'), required=False)
+
+ingress_host_spec:
+  host: str()
+  paths: list(include('ingress_path_spec'))
+
+ingress_path_spec:
+  path: str()
+  pathType: enum('Prefix', 'Exact', 'ImplementationSpecific')
+
+ingress_tls_spec:
+  secretName: str()
+  hosts: list(str())
+
+autoscaling_spec:
+  enabled: bool()
+  minReplicas: int(min=1)
+  maxReplicas: int(min=1)
+  targetCPUUtilizationPercentage: int(min=1, max=100)
+  targetMemoryUtilizationPercentage: int(min=1, max=100)

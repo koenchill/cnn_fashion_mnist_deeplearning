@@ -1,0 +1,32 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: sealed-secrets-reencrypt
+  namespace: kube-system
+spec:
+  schedule: "0 2 1 * *"  # Runs monthly on the 1st at 02:00 AM
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: sealed-secrets-reencrypt-sa
+          restartPolicy: OnFailure
+          containers:
+          - name: reencrypt
+            image: bitnami/kubeseal:v0.26.0
+            command:
+            - /bin/sh
+            - -c
+            - |
+              echo "Starting automated re-encryption of SealedSecrets..."
+              for ns in $(kubectl get namespaces -o jsonpath='{.items[*].metadata.name}'); do
+                for ss in $(kubectl get sealedsecrets -n $ns -o jsonpath='{.items[*].metadata.name}' 2>/dev/null); do
+                  echo "Re-encrypting $ss in namespace $ns..."
+                  kubectl get sealedsecret $ss -n $ns -o yaml | \
+                    kubeseal --re-encrypt \
+                      --controller-name=sealed-secrets-controller \
+                      --controller-namespace=kube-system | \
+                    kubectl apply -f -
+                done
+              done
+              echo "Re-encryption complete."

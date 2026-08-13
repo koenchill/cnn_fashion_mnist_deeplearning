@@ -16,13 +16,10 @@ The Colab notebook trained an optimized CNN to **92.94%** test accuracy. Dynamic
 │   └── artifacts/           # exported .tflite weights (gitignored)
 ├── notebooks/               # training, eval, quantization
 ├── scripts/                 # local run helpers
-├── Dockerfile
-├── docker-compose.yml
+├── infra/                   # Docker, K8s, Helm, Argo CD, Terraform placeholder
 ├── requirements.txt
 └── README.md
 ```
-
-Draft Docker / Kubernetes / Helm / Argo CD cells from the original Colab notebook were removed. They were not valid Python and did not belong in the training notebook.
 
 ## Prerequisites
 
@@ -57,7 +54,7 @@ start-api.bat
 ## Docker
 
 ```bash
-docker compose up --build
+docker compose -f infra/docker/docker-compose.yml up --build
 ```
 
-The image expects the TFLite model at `backend/artifacts/model_dynamic_quant.tflite`.
+The image expects the TFLite model at `backend/artifacts/model_dynamic_quant.tflite`. Kubernetes, Helm, Argo CD, and a Terraform placeholder live under `infra/`. See `infra/README.md`.

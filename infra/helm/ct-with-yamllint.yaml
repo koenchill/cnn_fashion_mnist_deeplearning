@@ -1,0 +1,5 @@
+target-branch: main
+chart-dirs:
+  - fashion-mnist-chart
+yaml-lint-config: lintconf.yaml
+check-version-increment: true

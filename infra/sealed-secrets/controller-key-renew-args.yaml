@@ -1,0 +1,7 @@
+spec:
+  template:
+    spec:
+      containers:
+      - name: sealed-secrets-controller
+        args:
+        - "--key-renew-period=720h"  # Rotates public/private key pair every 30 days
