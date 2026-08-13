@@ -16,6 +16,7 @@ env:
   rateLimitPerMinute: "60"
   corsOrigins: "https://staging.yourdomain.com"
   trustedHosts: "staging.yourdomain.com"
+  expectedWorkloadId: ""
 
 resources:
   requests:
@@ -53,6 +54,10 @@ frontend:
     digest: ""
   env:
     apiBrowserBase: "/api"
+    workloadId: "fashion-mnist-frontend"
+  serviceAccount:
+    create: true
+    name: fashion-mnist-frontend
   resources:
     requests:
       cpu: "50m"
@@ -92,3 +97,7 @@ autoscaling:
 
 networkPolicy:
   enabled: true
+
+mtls:
+  enabled: false
+  secretName: fashion-mnist-mtls

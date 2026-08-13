@@ -10,6 +10,7 @@ autoscaling: include('autoscaling_spec')
 serviceAccount: include('service_account_spec')
 model: include('model_spec')
 networkPolicy: include('network_policy_spec')
+mtls: include('mtls_spec')
 
 ---
 image_spec:
@@ -27,6 +28,7 @@ env_spec:
   rateLimitPerMinute: str()
   corsOrigins: str()
   trustedHosts: str()
+  expectedWorkloadId: str(required=False)
 
 resources_spec:
   requests: map(str())
@@ -43,6 +45,8 @@ frontend_spec:
   image: include('image_spec')
   env:
     apiBrowserBase: str()
+    workloadId: str(required=False)
+  serviceAccount: include('service_account_spec', required=False)
   resources: include('resources_spec')
   service: include('service_spec')
 
@@ -86,4 +90,8 @@ model_spec:
 
 network_policy_spec:
   enabled: bool()
+
+mtls_spec:
+  enabled: bool()
+  secretName: str()
 

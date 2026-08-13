@@ -26,6 +26,9 @@ def test_backend_image_copies_backend_only():
     assert "entrypoint-api.sh" in text
     assert "backend.app.main:app" in text
     assert "WORKERS" in text
+    entry = (DOCKER / "entrypoint-api.sh").read_text(encoding="utf-8")
+    assert "TLS_CERT_FILE" in entry
+    assert "ssl-cert-reqs" in entry
     assert "USER 10001:10001" in text
     assert "python:3.10-slim@sha256:" in text
 

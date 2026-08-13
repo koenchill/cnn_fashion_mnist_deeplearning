@@ -18,5 +18,6 @@ jobs:
       - name: Placeholder
         run: |
           echo "Draft only. After images are in GHCR/ECR, pin cosign by SHA and sign digests."
+          echo "Verify with: python scripts/check_cosign_verify.py (set COSIGN_IMAGE=name@sha256:...)."
           echo "Do not apply this workflow as-is."
           exit 1

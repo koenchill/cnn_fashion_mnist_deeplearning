@@ -10,7 +10,7 @@ Do **not** `kubectl apply`, `helm upgrade --install` (except `--dry-run`), or po
 
 The Helm chart and raw `infra/k8s` draft the same join as compose: `/` and `/api/` → frontend BFF, which calls the backend with `API_TOKEN`. Raw k8s is **production-shaped** (fail-closed env, mandatory token, non-root). Helm default `values.yaml` stays development so `helm template` in CI does not need a secret. `values-production.yaml` is fail-closed and sets `API_TOKEN` `optional: false`.
 
-Staging/prod Helm values can set `model.fetchFromS3` and an IRSA role annotation so an init container copies `models/model_dynamic_quant.tflite` from the Terraform S3 bucket. The API ServiceAccount mounts a token only when S3 fetch is on. Workload identity (IRSA / EKS Pod Identity) and frontend-to-backend mTLS replace the shared token only after a real AWS account exists. Automated Argo CD sync is disabled.
+Staging/prod Helm values can set `model.fetchFromS3` and an IRSA role annotation so an init container copies `models/model_dynamic_quant.tflite` from the Terraform S3 bucket. The API ServiceAccount mounts a token only when S3 fetch is on. Production-shaped API also requires `EXPECTED_WORKLOAD_ID`; the BFF sends `X-Workload-Id`. That is service identity on top of the shared token, not IRSA. IRSA remains the S3 model-pull path. Frontend→backend mTLS is an opt-in compose overlay (`docker-compose.mtls.yml`) and a Helm `mtls.enabled` flag; generate lab certs with `infra/docker/gen_mtls_certs.sh`. Do not commit private keys. Automated Argo CD sync is disabled.
 
 Kyverno examples live in `infra/kyverno/` (Audit mode). Cosign signing is an inactive draft in `infra/github/workflows/image-sign.yml`. CI already emits CycloneDX SBOMs.
 

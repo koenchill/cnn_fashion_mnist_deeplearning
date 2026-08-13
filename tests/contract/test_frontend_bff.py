@@ -50,7 +50,8 @@ def test_bff_predict_injects_server_token_not_browser_header(
 ):
     monkeypatch.setenv("BACKEND_BASE", "http://fashion-mnist-api:8000")
     monkeypatch.setenv("API_TOKEN", "server-secret")
-    monkeypatch.setattr("frontend.app.bff.httpx.AsyncClient", _FakeAsyncClient)
+    monkeypatch.setenv("WORKLOAD_ID", "fashion-mnist-frontend")
+    monkeypatch.setattr("frontend.app.bff._httpx_client", lambda: _FakeAsyncClient())
     _FakeAsyncClient.last = {}
 
     response = client.post(
@@ -61,13 +62,15 @@ def test_bff_predict_injects_server_token_not_browser_header(
     assert response.status_code == 200
     assert _FakeAsyncClient.last["url"] == "http://fashion-mnist-api:8000/predict"
     assert _FakeAsyncClient.last["headers"]["X-API-Key"] == "server-secret"
+    assert _FakeAsyncClient.last["headers"]["X-Workload-Id"] == "fashion-mnist-frontend"
     assert "browser-guess" not in _FakeAsyncClient.last["headers"].values()
 
 
 def test_bff_health_does_not_send_token(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("BACKEND_BASE", "http://fashion-mnist-api:8000")
     monkeypatch.setenv("API_TOKEN", "server-secret")
-    monkeypatch.setattr("frontend.app.bff.httpx.AsyncClient", _FakeAsyncClient)
+    monkeypatch.delenv("WORKLOAD_ID", raising=False)
+    monkeypatch.setattr("frontend.app.bff._httpx_client", lambda: _FakeAsyncClient())
     _FakeAsyncClient.last = {}
 
     response = client.get("/api/health")

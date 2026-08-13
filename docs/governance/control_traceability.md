@@ -6,7 +6,7 @@ Maps implemented controls to evidence. Not a certification or ATO claim.
 |---|---|---|---|
 | No secrets in source | supply chain | `.gitignore` for `.env` / tfstate / models | repo hygiene |
 | Fail-closed production config | Zero Trust / AC-3 | `validate_settings` | `tests/security/test_config_fail_closed.py` |
-| Predict authentication | IA-2 / AC-3 | API token; frontend BFF injects `X-API-Key` | `tests/security/test_auth.py`, `tests/contract/test_frontend_bff.py` |
+| Predict authentication | IA-2 / AC-3 | API token + workload id; frontend BFF injects both | `tests/security/test_auth.py`, `tests/contract/test_frontend_bff.py` |
 | Rate limiting | AC-7 / SC-5 | in-memory limiter | `tests/security/test_rate_limit.py` |
 | Upload bounds + magic bytes | SI-10 / OWASP A03 | `uploads.py` | `tests/security/test_upload_validation.py` |
 | Prompt / output policy | AI RMF Map/Measure | `prompt_policy.py` | `tests/security/test_prompt_injection.py` |

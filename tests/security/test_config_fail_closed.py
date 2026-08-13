@@ -16,11 +16,23 @@ def test_development_defaults_allow_local_demo():
     assert settings.max_upload_bytes == 1_048_576
 
 
+def test_production_rejects_missing_workload_id(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("API_TOKEN", "token")
+    monkeypatch.setenv("ALLOW_ANON_PREDICT", "false")
+    monkeypatch.setenv("CORS_ORIGINS", "https://ui.example.com")
+    monkeypatch.setenv("TRUSTED_HOSTS", "api.example.com")
+    monkeypatch.delenv("EXPECTED_WORKLOAD_ID", raising=False)
+    with pytest.raises(ValueError, match="EXPECTED_WORKLOAD_ID"):
+        validate_settings(settings_from_env())
+
+
 def test_production_rejects_missing_token(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("ALLOW_ANON_PREDICT", "false")
     monkeypatch.setenv("CORS_ORIGINS", "https://ui.example.com")
     monkeypatch.setenv("TRUSTED_HOSTS", "api.example.com")
+    monkeypatch.setenv("EXPECTED_WORKLOAD_ID", "fashion-mnist-frontend")
     monkeypatch.delenv("API_TOKEN", raising=False)
     with pytest.raises(ValueError, match="API_TOKEN"):
         validate_settings(settings_from_env())
@@ -29,6 +41,7 @@ def test_production_rejects_missing_token(monkeypatch: pytest.MonkeyPatch):
 def test_production_rejects_anon_predict(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("API_TOKEN", "token")
+    monkeypatch.setenv("EXPECTED_WORKLOAD_ID", "fashion-mnist-frontend")
     monkeypatch.setenv("ALLOW_ANON_PREDICT", "true")
     monkeypatch.setenv("CORS_ORIGINS", "https://ui.example.com")
     monkeypatch.setenv("TRUSTED_HOSTS", "api.example.com")
@@ -39,6 +52,7 @@ def test_production_rejects_anon_predict(monkeypatch: pytest.MonkeyPatch):
 def test_production_rejects_wildcard_cors(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("API_TOKEN", "token")
+    monkeypatch.setenv("EXPECTED_WORKLOAD_ID", "fashion-mnist-frontend")
     monkeypatch.setenv("ALLOW_ANON_PREDICT", "false")
     monkeypatch.setenv("CORS_ORIGINS", "*")
     monkeypatch.setenv("TRUSTED_HOSTS", "api.example.com")
@@ -49,6 +63,7 @@ def test_production_rejects_wildcard_cors(monkeypatch: pytest.MonkeyPatch):
 def test_production_accepts_explicit_allow_lists(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("API_TOKEN", "token")
+    monkeypatch.setenv("EXPECTED_WORKLOAD_ID", "fashion-mnist-frontend")
     monkeypatch.setenv("ALLOW_ANON_PREDICT", "false")
     monkeypatch.setenv("CORS_ORIGINS", "https://ui.example.com")
     monkeypatch.setenv("TRUSTED_HOSTS", "api.example.com")

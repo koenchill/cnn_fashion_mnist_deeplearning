@@ -78,18 +78,33 @@ spec:
               value: {{ .Values.env.corsOrigins | quote }}
             - name: TRUSTED_HOSTS
               value: {{ .Values.env.trustedHosts | quote }}
+            - name: EXPECTED_WORKLOAD_ID
+              value: {{ .Values.env.expectedWorkloadId | quote }}
             - name: API_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: {{ include "fashion-mnist.fullname" . }}-api-token
                   key: api-token
                   optional: {{ ne .Values.env.appEnv "production" }}
+            {{- if .Values.mtls.enabled }}
+            - name: TLS_CERT_FILE
+              value: /certs/tls.crt
+            - name: TLS_KEY_FILE
+              value: /certs/tls.key
+            - name: TLS_CLIENT_CA
+              value: /certs/ca.crt
+            {{- end }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp
             {{- if .Values.model.fetchFromS3 }}
             - name: models
               mountPath: /models
+              readOnly: true
+            {{- end }}
+            {{- if .Values.mtls.enabled }}
+            - name: mtls
+              mountPath: /certs
               readOnly: true
             {{- end }}
           resources:
@@ -112,4 +127,9 @@ spec:
         {{- if .Values.model.fetchFromS3 }}
         - name: models
           emptyDir: {}
+        {{- end }}
+        {{- if .Values.mtls.enabled }}
+        - name: mtls
+          secret:
+            secretName: {{ .Values.mtls.secretName }}
         {{- end }}

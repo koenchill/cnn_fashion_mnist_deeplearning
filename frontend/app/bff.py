@@ -1,4 +1,4 @@
-"""Same-origin API proxy so the browser never holds API_TOKEN."""
+"""Same-origin API proxy so the browser never holds API_TOKEN or WORKLOAD_ID."""
 
 from __future__ import annotations
 
@@ -19,6 +19,22 @@ def _server_token() -> str:
     return os.getenv("API_TOKEN", "").strip()
 
 
+def _workload_id() -> str:
+    return os.getenv("WORKLOAD_ID", "").strip()
+
+
+def _httpx_client() -> httpx.AsyncClient:
+    kwargs: dict = {"timeout": _TIMEOUT}
+    ca = os.getenv("BACKEND_TLS_CA", "").strip()
+    cert = os.getenv("BACKEND_TLS_CERT", "").strip()
+    key = os.getenv("BACKEND_TLS_KEY", "").strip()
+    if ca:
+        kwargs["verify"] = ca
+    if cert and key:
+        kwargs["cert"] = (cert, key)
+    return httpx.AsyncClient(**kwargs)
+
+
 async def forward(request: Request, backend_path: str, *, inject_token: bool) -> Response:
     base = backend_base()
     if not base:
@@ -31,13 +47,16 @@ async def forward(request: Request, backend_path: str, *, inject_token: bool) ->
         if content_type:
             headers["content-type"] = content_type
         body = await request.body()
+    workload = _workload_id()
+    if workload:
+        headers["X-Workload-Id"] = workload
     if inject_token:
         token = _server_token()
         if token:
             headers["X-API-Key"] = token
 
     try:
-        async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+        async with _httpx_client() as client:
             upstream = await client.request(
                 request.method,
                 f"{base}{backend_path}",

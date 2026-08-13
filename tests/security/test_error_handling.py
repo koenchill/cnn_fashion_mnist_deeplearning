@@ -21,6 +21,7 @@ def client():
 def _production_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("API_TOKEN", "dast-not-for-production")
+    monkeypatch.setenv("EXPECTED_WORKLOAD_ID", "fashion-mnist-frontend")
     monkeypatch.setenv("ALLOW_ANON_PREDICT", "false")
     monkeypatch.setenv("CORS_ORIGINS", "https://ui.example.com")
     monkeypatch.setenv("TRUSTED_HOSTS", "api.example.com,testserver,localhost,127.0.0.1")
@@ -73,7 +74,10 @@ def test_production_unhandled_error_does_not_leak(
     response = client.post(
         "/predict",
         files={"file": ("shirt.png", png_bytes(), "image/png")},
-        headers={"X-API-Key": "dast-not-for-production"},
+        headers={
+            "X-API-Key": "dast-not-for-production",
+            "X-Workload-Id": "fashion-mnist-frontend",
+        },
     )
     assert response.status_code == 500
     detail = response.json()["detail"]
@@ -87,7 +91,10 @@ def test_production_model_error_is_generic(monkeypatch: pytest.MonkeyPatch):
     response = client.post(
         "/predict",
         files={"file": ("shirt.png", png_bytes(), "image/png")},
-        headers={"X-API-Key": "dast-not-for-production"},
+        headers={
+            "X-API-Key": "dast-not-for-production",
+            "X-Workload-Id": "fashion-mnist-frontend",
+        },
     )
     assert response.status_code == 500
     detail = response.json()["detail"]

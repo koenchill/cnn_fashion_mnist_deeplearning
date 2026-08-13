@@ -13,7 +13,7 @@ Use it as an engineering traceability aid.
 
 | Control | Title (short) | Implementation | Verification |
 |---|---|---|---|
-| AC-3 | Access enforcement | `/predict` requires `API_TOKEN` when `APP_ENV=production`; UI BFF injects it | `tests/security/test_auth.py`, `test_frontend_bff.py` |
+| AC-3 | Access enforcement | `/predict` requires `API_TOKEN` and `X-Workload-Id` when `APP_ENV=production`; UI BFF injects both | `tests/security/test_auth.py`, `test_frontend_bff.py` |
 | AC-7 | Unsuccessful login / brute force (analog) | Per-IP rate limit on `/predict` | `tests/security/test_rate_limit.py` |
 | AU-2 / AU-3 | Audit events / content | Predict audit: client, bytes, sanitized filename, class id | `backend/app/core/security.py` |
 | CM-2 | Baseline configuration | Golden-path folders, Terraform data split, Helm values | QA integration tests |

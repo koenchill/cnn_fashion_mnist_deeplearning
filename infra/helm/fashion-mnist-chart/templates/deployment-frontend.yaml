@@ -16,6 +16,9 @@ spec:
       labels:
         {{- include "fashion-mnist.frontendSelectorLabels" . | nindent 8 }}
     spec:
+      {{- if .Values.frontend.serviceAccount.create }}
+      serviceAccountName: {{ .Values.frontend.serviceAccount.name }}
+      {{- end }}
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -37,16 +40,35 @@ spec:
             - name: API_BROWSER_BASE
               value: {{ .Values.frontend.env.apiBrowserBase | quote }}
             - name: BACKEND_BASE
+              {{- if .Values.mtls.enabled }}
+              value: {{ printf "https://%s:%v" (include "fashion-mnist.fullname" .) .Values.service.port | quote }}
+              {{- else }}
               value: {{ printf "http://%s:%v" (include "fashion-mnist.fullname" .) .Values.service.port | quote }}
+              {{- end }}
+            - name: WORKLOAD_ID
+              value: {{ .Values.frontend.env.workloadId | quote }}
             - name: API_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: {{ include "fashion-mnist.fullname" . }}-api-token
                   key: api-token
                   optional: {{ ne .Values.env.appEnv "production" }}
+            {{- if .Values.mtls.enabled }}
+            - name: BACKEND_TLS_CA
+              value: /certs/ca.crt
+            - name: BACKEND_TLS_CERT
+              value: /certs/tls.crt
+            - name: BACKEND_TLS_KEY
+              value: /certs/tls.key
+            {{- end }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            {{- if .Values.mtls.enabled }}
+            - name: mtls
+              mountPath: /certs
+              readOnly: true
+            {{- end }}
           resources:
             {{- toYaml .Values.frontend.resources | nindent 12 }}
           livenessProbe:
@@ -64,4 +86,9 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
+        {{- if .Values.mtls.enabled }}
+        - name: mtls
+          secret:
+            secretName: {{ .Values.mtls.secretName }}
+        {{- end }}
 {{- end }}

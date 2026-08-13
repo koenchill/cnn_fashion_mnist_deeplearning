@@ -13,6 +13,7 @@ from tests.conftest import png_bytes
 def _production_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("API_TOKEN", "dast-not-for-production")
+    monkeypatch.setenv("EXPECTED_WORKLOAD_ID", "fashion-mnist-frontend")
     monkeypatch.setenv("ALLOW_ANON_PREDICT", "false")
     monkeypatch.setenv("CORS_ORIGINS", "https://ui.example.com")
     monkeypatch.setenv("TRUSTED_HOSTS", "api.example.com,testserver,localhost,127.0.0.1")
@@ -48,10 +49,25 @@ def test_production_predict_with_token_passes_auth(monkeypatch: pytest.MonkeyPat
     response = client.post(
         "/predict",
         files={"file": ("shirt.png", png_bytes(), "image/png")},
-        headers={"X-API-Key": "dast-not-for-production"},
+        headers={
+            "X-API-Key": "dast-not-for-production",
+            "X-Workload-Id": "fashion-mnist-frontend",
+        },
     )
     assert response.status_code != 401
     assert response.status_code in {200, 500}
+
+
+def test_production_predict_with_token_but_wrong_workload_is_401(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    client = _production_client(monkeypatch)
+    response = client.post(
+        "/predict",
+        files={"file": ("shirt.png", png_bytes(), "image/png")},
+        headers={"X-API-Key": "dast-not-for-production"},
+    )
+    assert response.status_code == 401
 
 
 def test_production_hides_openapi(monkeypatch: pytest.MonkeyPatch):

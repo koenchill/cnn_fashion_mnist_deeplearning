@@ -35,3 +35,4 @@ def test_dast_helper_source_avoids_bandit_hotspots() -> None:
     assert "urllib.request" not in source
     assert "--mode" in source
     assert "production" in source
+    assert "EXPECTED_WORKLOAD_ID" in source

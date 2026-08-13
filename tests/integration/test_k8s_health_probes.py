@@ -28,7 +28,10 @@ def test_k8s_deployment_probes_health_on_api_port():
     assert "readOnlyRootFilesystem: true" in text
     assert "automountServiceAccountToken: false" in text
     assert "API_TOKEN" in text
+    assert "EXPECTED_WORKLOAD_ID" in text
+    assert "WORKLOAD_ID" in text
     assert "fashion-mnist-frontend" in text
+    assert "kind: ServiceAccount" in text
     assert "BACKEND_BASE" in text
     assert "memory: \"2Gi\"" in text
     assert "limit-rps" in text
@@ -77,6 +80,8 @@ def test_helm_chart_joins_frontend_and_backend():
     assert "-frontend" in ingress
     assert "BACKEND_BASE" in frontend
     assert "API_TOKEN" in frontend
+    assert "WORKLOAD_ID" in frontend
+    assert "mtls.enabled" in frontend
     assert "component: frontend" in frontend
     assert "API_BROWSER_BASE" in frontend
     assert "path: /ready" in backend
@@ -95,6 +100,8 @@ def test_helm_chart_joins_frontend_and_backend():
         encoding="utf-8"
     )
     assert "kind: ServiceAccount" in sa
+    assert "component: frontend" in sa
+    assert "EXPECTED_WORKLOAD_ID" in backend
     assert "frontend:" in values
     assert "targetPort: 8001" in values
     assert "app.kubernetes.io/component: backend" in (

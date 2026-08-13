@@ -6,7 +6,7 @@ Mapped to identity, workload, network, application, data, visibility, and govern
 
 | Pillar | Control in this repo | Production bar |
 |---|---|---|
-| Identity | `API_TOKEN` on `/predict` when `APP_ENV=production`; UI BFF injects the token; anon predict forbidden in prod | Token from a secret, never in git or the browser |
+| Identity | `API_TOKEN` plus `X-Workload-Id` on `/predict` in production; UI BFF injects both; anon predict forbidden in prod | IRSA/mTLS in a real account; token never in the browser |
 | Workload | Separate frontend/backend images; UID 10001; k8s/Helm drop ALL + read-only root | Kyverno/Gatekeeper still draft |
 | Network | nginx publishes the UI only; frontend BFF reaches the API; NetworkPolicy frontend → :8000; DNS egress only unless S3 | VPC endpoint for S3 when fetchFromS3 |
 | Application | nginx `limit_req` on `/api/predict`; 1 MiB streamed upload cap; trusted hosts; security headers | Shared store/WAF when AWS is real |

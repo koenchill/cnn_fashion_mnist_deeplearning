@@ -55,6 +55,10 @@ def reset_rate_limiter() -> None:
     _rate_limiter.reset()
 
 
+def extract_workload_id(request: Request) -> str:
+    return request.headers.get("x-workload-id", "").strip()
+
+
 def extract_api_token(request: Request) -> str:
     header = request.headers.get("x-api-key", "").strip()
     if header:
@@ -73,6 +77,10 @@ def require_predict_auth(request: Request, settings: Settings | None = None) -> 
     offered = extract_api_token(request)
     expected = cfg.api_token
     if not _tokens_match(offered, expected):
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if cfg.expected_workload_id and not _tokens_match(
+        extract_workload_id(request), cfg.expected_workload_id
+    ):
         raise HTTPException(status_code=401, detail="Authentication required")
 
 

@@ -23,6 +23,10 @@ samples/
 # AppSec scan reports
 artifacts/security/
 
+# Lab mTLS private keys and certs
+infra/docker/certs/*
+!infra/docker/certs/README.md
+
 # Terraform
 **/.terraform/
 *.tfstate

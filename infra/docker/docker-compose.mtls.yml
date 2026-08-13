@@ -1,0 +1,22 @@
+# Overlay: frontend → backend mTLS. Generate certs first:
+#   bash infra/docker/gen_mtls_certs.sh
+# Then:
+#   docker compose -f infra/docker/docker-compose.prod.yml -f infra/docker/docker-compose.mtls.yml up --build
+# Do not commit private keys. infra/docker/certs/ is gitignored.
+services:
+  fashion-mnist-api:
+    environment:
+      - TLS_CERT_FILE=/certs/server.pem
+      - TLS_KEY_FILE=/certs/server.key
+      - TLS_CLIENT_CA=/certs/ca.pem
+    volumes:
+      - ./certs:/certs:ro
+
+  fashion-mnist-frontend:
+    environment:
+      - BACKEND_BASE=https://fashion-mnist-api:8000
+      - BACKEND_TLS_CA=/certs/ca.pem
+      - BACKEND_TLS_CERT=/certs/frontend.pem
+      - BACKEND_TLS_KEY=/certs/frontend.key
+    volumes:
+      - ./certs:/certs:ro

@@ -73,6 +73,7 @@ def main(argv: list[str] | None = None) -> int:
                 "APP_ENV": "production",
                 "ALLOW_ANON_PREDICT": "false",
                 "API_TOKEN": args.api_token,
+                "EXPECTED_WORKLOAD_ID": "fashion-mnist-frontend",
                 "CORS_ORIGINS": "http://127.0.0.1:8001",
             }
         )

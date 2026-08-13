@@ -26,6 +26,7 @@ services:
       - API_TOKEN=${API_TOKEN:?API_TOKEN is required}
       - CORS_ORIGINS=${CORS_ORIGINS:?CORS_ORIGINS is required}
       - TRUSTED_HOSTS=${TRUSTED_HOSTS:?TRUSTED_HOSTS is required}
+      - EXPECTED_WORKLOAD_ID=${EXPECTED_WORKLOAD_ID:-fashion-mnist-frontend}
     volumes:
       - ../../backend/artifacts:/app/backend/artifacts:ro
     restart: unless-stopped
@@ -54,6 +55,7 @@ services:
       - API_BROWSER_BASE=/api
       - BACKEND_BASE=http://fashion-mnist-api:8000
       - API_TOKEN=${API_TOKEN:?API_TOKEN is required}
+      - WORKLOAD_ID=${WORKLOAD_ID:-fashion-mnist-frontend}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]

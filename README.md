@@ -117,9 +117,10 @@ set API_TOKEN=replace-me
 set ALLOW_ANON_PREDICT=false
 set CORS_ORIGINS=https://yourdomain.com
 set TRUSTED_HOSTS=yourdomain.com,api.yourdomain.com
+set EXPECTED_WORKLOAD_ID=fashion-mnist-frontend
 ```
 
-Put the same `API_TOKEN` on the frontend so the BFF can inject it. Local demo stays `APP_ENV=development` (anonymous `/predict`). Compose uses that default.
+Put the same `API_TOKEN` on the frontend so the BFF can inject it, plus `WORKLOAD_ID=fashion-mnist-frontend`. Local demo stays `APP_ENV=development` (anonymous `/predict`). Compose uses that default.
 
 `WORKERS` is honored by `infra/docker/entrypoint-api.sh` (each worker loads TFLite; keep it 1–2).
 
@@ -172,6 +173,13 @@ set API_TOKEN=replace-me
 set CORS_ORIGINS=https://yourdomain.com
 set TRUSTED_HOSTS=yourdomain.com
 docker compose -f infra/docker/docker-compose.prod.yml up --build
+```
+
+Optional frontend→backend mTLS (lab certs, not production PKI):
+
+```bash
+bash infra/docker/gen_mtls_certs.sh
+docker compose -f infra/docker/docker-compose.prod.yml -f infra/docker/docker-compose.mtls.yml up --build
 ```
 
 Backend-only (no UI):

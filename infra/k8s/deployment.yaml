@@ -9,6 +9,13 @@ metadata:
   labels:
     app: fashion-mnist-api
 ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fashion-mnist-frontend
+  labels:
+    app: fashion-mnist-frontend
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -70,6 +77,8 @@ spec:
           value: "https://yourdomain.com"
         - name: TRUSTED_HOSTS
           value: "yourdomain.com,www.yourdomain.com"
+        - name: EXPECTED_WORKLOAD_ID
+          value: "fashion-mnist-frontend"
         - name: API_TOKEN
           valueFrom:
             secretKeyRef:
@@ -135,6 +144,7 @@ spec:
         app: fashion-mnist-frontend
         app.kubernetes.io/component: frontend
     spec:
+      serviceAccountName: fashion-mnist-frontend
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -165,6 +175,8 @@ spec:
           value: "/api"
         - name: BACKEND_BASE
           value: "http://fashion-mnist-service:80"
+        - name: WORKLOAD_ID
+          value: "fashion-mnist-frontend"
         - name: API_TOKEN
           valueFrom:
             secretKeyRef:

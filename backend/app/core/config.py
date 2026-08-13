@@ -68,6 +68,7 @@ class Settings:
     app_env: str
     allow_anon_predict: bool
     api_token: str
+    expected_workload_id: str
     cors_origins: tuple[str, ...]
     trusted_hosts: tuple[str, ...]
     max_upload_bytes: int
@@ -91,6 +92,7 @@ def settings_from_env() -> Settings:
         app_env=app_env,
         allow_anon_predict=_env_bool("ALLOW_ANON_PREDICT", default=not is_production),
         api_token=os.getenv("API_TOKEN", "").strip(),
+        expected_workload_id=os.getenv("EXPECTED_WORKLOAD_ID", "").strip(),
         cors_origins=cors,
         trusted_hosts=hosts,
         max_upload_bytes=_env_int("MAX_UPLOAD_BYTES", 1_048_576),
@@ -110,6 +112,8 @@ def validate_settings(settings: Settings) -> None:
         return
     if not settings.api_token:
         raise ValueError("API_TOKEN is required when APP_ENV=production")
+    if not settings.expected_workload_id:
+        raise ValueError("EXPECTED_WORKLOAD_ID is required when APP_ENV=production")
     if settings.allow_anon_predict:
         raise ValueError("ALLOW_ANON_PREDICT must be false when APP_ENV=production")
     if not settings.cors_origins or "*" in settings.cors_origins:

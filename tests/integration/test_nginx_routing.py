@@ -79,3 +79,11 @@ def test_prod_compose_is_fail_closed():
     assert "nginx.tls.conf" in compose
     assert 'user: "10001:10001"' in compose
     assert "no-new-privileges:true" in compose
+    assert "EXPECTED_WORKLOAD_ID" in compose
+    assert "WORKLOAD_ID" in compose
+    mtls = _read("docker-compose.mtls.yml")
+    assert "BACKEND_BASE=https://fashion-mnist-api:8000" in mtls
+    assert "TLS_CLIENT_CA" in mtls
+    certs = (DOCKER / "gen_mtls_certs.sh").read_text(encoding="utf-8")
+    assert "openssl req" in certs
+    assert "fashion-mnist-lab-ca" in certs
