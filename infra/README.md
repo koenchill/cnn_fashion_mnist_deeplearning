@@ -1,6 +1,6 @@
 # Infrastructure
 
-Configs recovered from the original Colab notebook (cells 22–81), filed as real Docker / Kubernetes / Helm / Argo CD files instead of Python cells. Terraform is a placeholder only.
+Configs recovered from the original Colab notebook (cells 22–81), filed as real Docker / Kubernetes / Helm / Argo CD files instead of Python cells. Terraform is cloud-agnostic: code in `.tf` files, environment values in `terraform/data/`.
 
 These manifests still use example hosts (`yourdomain.com`) and placeholder secrets. Review before applying to a cluster.
 
@@ -12,7 +12,7 @@ infra/
 ├── argocd/              # Application + AppProject
 ├── sealed-secrets/      # kubeseal controller extras
 ├── github/              # Helm CI workflow drafts
-└── terraform/           # placeholder (no resources yet)
+└── terraform/           # cloud-agnostic IaC; env data in terraform/data/
 ```
 
 ## Docker
@@ -49,4 +49,12 @@ Apply `infra/argocd/appproject-production.yaml`, then the staging/production App
 
 ## Terraform
 
-See `infra/terraform/README.md`. No providers or resources are configured yet.
+Cloud-agnostic code in `infra/terraform/*.tf`. Environment values in `infra/terraform/data/{dev,prod}.tfvars.json`.
+
+```bash
+cd infra/terraform
+terraform init
+terraform plan -var-file=data/dev.tfvars.json
+```
+
+See `infra/terraform/README.md`.

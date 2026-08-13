@@ -16,3 +16,16 @@ kt_tuning_dir/
 # Generated model weights (export from the notebook)
 backend/artifacts/*
 !backend/artifacts/.gitkeep
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
