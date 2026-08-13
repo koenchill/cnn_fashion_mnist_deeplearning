@@ -1,0 +1,10 @@
+services:
+  fashion-mnist-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fashion-mnist-api:v1
+    container_name: fashion_mnist_service
+    ports:
+      - "8000:8000"
+    restart: unless-stopped

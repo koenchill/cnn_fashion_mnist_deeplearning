@@ -12,3 +12,7 @@ Thumbs.db
 *.keras
 kt_tuning_dir/
 .keras/
+
+# Generated model weights (export from the notebook)
+backend/artifacts/*
+!backend/artifacts/.gitkeep

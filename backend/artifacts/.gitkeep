@@ -1,0 +1,2 @@
+# Trained TFLite weights belong here (gitignored).
+# Export model_dynamic_quant.tflite from notebooks/train_cnn.ipynb.
