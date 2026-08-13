@@ -8,8 +8,10 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from frontend.app.core.config import API_BROWSER_BASE, STATIC_DIR, TEMPLATES_DIR
+from frontend.app.core.security import SecurityHeadersMiddleware
 
 app = FastAPI(title="Fashion-MNIST Classifier UI", version="1.0.0")
+app.add_middleware(SecurityHeadersMiddleware)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 

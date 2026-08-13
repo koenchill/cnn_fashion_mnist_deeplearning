@@ -13,6 +13,8 @@ Active development is on **`dev`**.
 | Frontend UI | Done — `frontend/app` FastAPI + Jinja templates |
 | nginx join | Done — `/` → frontend, `/api/` → backend |
 | QA tests | Done — `tests/` unit, contract, security, integration + `.github/workflows/qa.yml` |
+| AppSec gates | Done — SAST / SCA / DAST in `.github/workflows/ci-security.yml` |
+| Governance | Mapped — NIST AI RMF + selected FedRAMP-like controls (`docs/governance/`) |
 | TFLite weights | Not in git — export `backend/artifacts/model_dynamic_quant.tflite` |
 | Docker | Compose stacks under `infra/docker/` |
 | Kubernetes / Helm / Argo CD | Draft — example hosts, placeholder secrets |
@@ -53,7 +55,11 @@ Active development is on **`dev`**.
 │   ├── contract/
 │   ├── security/
 │   └── integration/
-├── .github/workflows/qa.yml
+├── security/                     # SCA allowlist
+├── docs/governance/              # OWASP, Zero Trust, AI RMF, FedRAMP mapping
+├── .github/workflows/
+│   ├── qa.yml
+│   └── ci-security.yml
 ├── requirements.txt
 ├── requirements-test.txt
 └── README.md
@@ -83,6 +89,32 @@ Checkpoints cover preprocess (28×28 grayscale), API contracts, upload rejection
 pip install -r requirements-test.txt
 pytest
 ```
+
+## AppSec and governance
+
+Selected controls, not a certification or FedRAMP authorization:
+
+| Control | Where |
+|---------|--------|
+| SAST (Bandit + Semgrep) | `.github/workflows/ci-security.yml` |
+| SCA (pip-audit allowlist, Trivy CRITICAL, OSV) | `security/sca-allowlist.txt` |
+| DAST (OWASP ZAP baseline) | `scripts/start_dast_target.py` |
+| OWASP Top 10 | fail-closed CORS/auth, headers, upload bounds, rate limit |
+| Zero Trust | production `API_TOKEN`, nginx join, NetworkPolicy draft |
+| Prompt injection | closed labels, magic-byte uploads, sanitized filenames (this is not an LLM) |
+| NIST AI RMF / FedRAMP mapping | `docs/governance/` |
+
+Production-shaped run:
+
+```bash
+set APP_ENV=production
+set API_TOKEN=replace-me
+set ALLOW_ANON_PREDICT=false
+set CORS_ORIGINS=https://yourdomain.com
+set TRUSTED_HOSTS=yourdomain.com,api.yourdomain.com
+```
+
+Local demo stays `APP_ENV=development` (anonymous `/predict`, localhost CORS). Compose files use that default.
 
 ## Local run (no nginx)
 

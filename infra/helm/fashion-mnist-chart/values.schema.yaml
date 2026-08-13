@@ -16,6 +16,12 @@ image_spec:
 env_spec:
   modelPath: str()
   workers: str()
+  appEnv: enum('development', 'production')
+  allowAnonPredict: str()
+  maxUploadBytes: str()
+  rateLimitPerMinute: str()
+  corsOrigins: str()
+  trustedHosts: str()
 
 resources_spec:
   requests: map(str())

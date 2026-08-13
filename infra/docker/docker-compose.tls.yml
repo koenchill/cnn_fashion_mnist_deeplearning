@@ -10,6 +10,10 @@ services:
     environment:
       - MODEL_PATH=backend/artifacts/model_dynamic_quant.tflite
       - WORKERS=4
+      - APP_ENV=development
+      - ALLOW_ANON_PREDICT=true
+      - MAX_UPLOAD_BYTES=1048576
+      - RATE_LIMIT_PER_MINUTE=60
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]

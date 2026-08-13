@@ -30,9 +30,11 @@ function drawPreview(file) {
   img.src = url;
 }
 
+const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+
 function onFile(file) {
-  if (!file || !file.type.startsWith("image/")) {
-    setStatus("Choose an image file.");
+  if (!file || !allowedTypes.has(file.type)) {
+    setStatus("Choose a PNG, JPEG, or WebP image.");
     return;
   }
   selectedFile = file;

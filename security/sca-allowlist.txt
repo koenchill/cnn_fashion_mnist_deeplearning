@@ -1,0 +1,6 @@
+# SCA allowlist for pip-audit IDs that are accepted residuals.
+# Add one vulnerability ID per line, only with risk acceptance and an expiry.
+# Compensating controls: fail-closed API, upload bounds, Trivy CRITICAL gate, DAST.
+# Review/expiry: 2026-11-01.
+#
+# Empty on purpose until CI records a finding. Do not copy IDs from other projects.

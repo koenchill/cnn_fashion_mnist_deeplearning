@@ -25,6 +25,20 @@ spec:
           value: "model_dynamic_quant.tflite"
         - name: WORKERS
           value: "2"
+        - name: APP_ENV
+          value: "development"
+        - name: ALLOW_ANON_PREDICT
+          value: "true"
+        - name: MAX_UPLOAD_BYTES
+          value: "1048576"
+        - name: RATE_LIMIT_PER_MINUTE
+          value: "60"
+        - name: API_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: fashion-mnist-api-token
+              key: api-token
+              optional: true
         resources:
           requests:
             memory: "256Mi"
@@ -67,7 +81,7 @@ metadata:
   annotations:
     kubernetes.io/ingress.class: "nginx"
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
-    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
 spec:
   tls:
   - hosts:

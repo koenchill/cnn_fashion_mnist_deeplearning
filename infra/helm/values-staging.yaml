@@ -8,6 +8,12 @@ image:
 env:
   modelPath: "model_dynamic_quant.tflite"
   workers: "2"
+  appEnv: "development"
+  allowAnonPredict: "true"
+  maxUploadBytes: "1048576"
+  rateLimitPerMinute: "60"
+  corsOrigins: "https://staging.yourdomain.com"
+  trustedHosts: "staging.yourdomain.com"
 
 resources:
   requests:
@@ -27,7 +33,7 @@ ingress:
   className: "nginx"
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-staging"
-    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
   hosts:
     - host: staging.yourdomain.com
       paths:

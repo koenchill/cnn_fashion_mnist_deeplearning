@@ -28,6 +28,24 @@ spec:
               value: {{ .Values.env.modelPath | quote }}
             - name: WORKERS
               value: {{ .Values.env.workers | quote }}
+            - name: APP_ENV
+              value: {{ .Values.env.appEnv | quote }}
+            - name: ALLOW_ANON_PREDICT
+              value: {{ .Values.env.allowAnonPredict | quote }}
+            - name: MAX_UPLOAD_BYTES
+              value: {{ .Values.env.maxUploadBytes | quote }}
+            - name: RATE_LIMIT_PER_MINUTE
+              value: {{ .Values.env.rateLimitPerMinute | quote }}
+            - name: CORS_ORIGINS
+              value: {{ .Values.env.corsOrigins | quote }}
+            - name: TRUSTED_HOSTS
+              value: {{ .Values.env.trustedHosts | quote }}
+            - name: API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "fashion-mnist.fullname" . }}-api-token
+                  key: api-token
+                  optional: true
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           livenessProbe:

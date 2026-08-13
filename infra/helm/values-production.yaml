@@ -8,6 +8,12 @@ image:
 env:
   modelPath: "model_dynamic_quant.tflite"
   workers: "4"
+  appEnv: "production"
+  allowAnonPredict: "false"
+  maxUploadBytes: "1048576"
+  rateLimitPerMinute: "60"
+  corsOrigins: "https://yourdomain.com"
+  trustedHosts: "api.yourdomain.com,yourdomain.com"
 
 resources:
   requests:
@@ -27,7 +33,7 @@ ingress:
   className: "nginx"
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
-    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
   hosts:
     - host: api.yourdomain.com
       paths:

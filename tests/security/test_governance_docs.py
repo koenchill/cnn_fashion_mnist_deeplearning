@@ -1,0 +1,40 @@
+"""Governance docs must stay mappings, not certification claims."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+GOV = ROOT / "docs" / "governance"
+
+REQUIRED = [
+    "appsec_scanning.md",
+    "intended_use.md",
+    "owasp_top_10.md",
+    "zero_trust_mapping.md",
+    "prompt_injection.md",
+    "ai_rmf_profile.md",
+    "fedramp_control_mapping.md",
+    "control_traceability.md",
+    "risk_register.md",
+]
+
+
+def test_governance_files_exist():
+    missing = [name for name in REQUIRED if not (GOV / name).is_file()]
+    assert missing == []
+
+
+def test_docs_do_not_claim_certification_or_ato():
+    blob = "\n".join((GOV / name).read_text(encoding="utf-8").lower() for name in REQUIRED)
+    assert "not" in blob and "certification" in blob
+    assert "not" in blob and "fedramp authorization" in blob
+    assert "nist certification" in blob
+    forbidden = (
+        "nist certified",
+        "fedramp authorized",
+        "fedramp authorization to operate",
+        "we are fedramp",
+    )
+    for phrase in forbidden:
+        assert phrase not in blob

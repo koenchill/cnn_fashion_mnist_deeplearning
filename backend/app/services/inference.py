@@ -5,9 +5,10 @@ from __future__ import annotations
 import io
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 from backend.app.core.config import CLASS_NAMES, MODEL_PATH
+from backend.app.core.prompt_policy import closed_label_result
 
 _interpreter = None
 _input_details = None
@@ -41,8 +42,11 @@ def get_interpreter():
 
 
 def preprocess_image(file_bytes: bytes) -> np.ndarray:
-    """Resize to 28x28 grayscale and normalize to [0, 1]."""
-    image = Image.open(io.BytesIO(file_bytes)).convert("L")
+    """Resize to 28x28 grayscale and normalize to [0, 1]. EXIF is not trusted."""
+    image = Image.open(io.BytesIO(file_bytes))
+    image = ImageOps.exif_transpose(image)
+    image = image.convert("L")
+    image.info.clear()
     image = image.resize((28, 28))
     img_array = np.array(image, dtype=np.float32) / 255.0
     return np.expand_dims(img_array, axis=(0, -1))
@@ -56,8 +60,10 @@ def predict_bytes(file_bytes: bytes) -> dict:
     output_data = interpreter.get_tensor(output_details[0]["index"])
     class_id = int(np.argmax(output_data[0]))
     confidence = float(output_data[0][class_id])
+    prediction = CLASS_NAMES[class_id]
+    closed_label_result(prediction, class_id)
     return {
-        "prediction": CLASS_NAMES[class_id],
+        "prediction": prediction,
         "class_id": class_id,
         "confidence": round(confidence, 4),
     }

@@ -19,7 +19,10 @@ def test_nginx_routes_api_prefix_to_backend_and_root_to_frontend():
     assert "location /api/" in conf
     assert "proxy_pass http://backend/;" in conf
     assert "proxy_pass http://frontend;" in conf
-    assert "client_max_body_size 10m" in conf
+    assert "client_max_body_size 1m" in conf
+    assert "server_tokens off" in conf
+    assert "X-Content-Type-Options nosniff" in conf
+    assert "X-Frame-Options DENY" in conf
     api_at = conf.index("location /api/")
     root_at = conf.rindex("location / {")
     assert api_at < root_at, "/api/ must be declared before / so it is not swallowed"
@@ -30,6 +33,9 @@ def test_tls_nginx_keeps_the_same_split():
     assert "location /api/" in conf
     assert "proxy_pass http://backend/;" in conf
     assert "proxy_pass http://frontend;" in conf
+    assert "ssl_protocols TLSv1.2 TLSv1.3" in conf
+    assert "Strict-Transport-Security" in conf
+    assert "client_max_body_size 1m" in conf
 
 
 def test_nginx_compose_wires_both_apps_and_browser_api_prefix():

@@ -1,0 +1,53 @@
+"""Production predict requires a workload token (IA-2 / AC-3)."""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.app.core.config import reset_settings
+from backend.app.main import create_app
+from tests.conftest import png_bytes
+
+
+def _production_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("API_TOKEN", "dast-not-for-production")
+    monkeypatch.setenv("ALLOW_ANON_PREDICT", "false")
+    monkeypatch.setenv("CORS_ORIGINS", "https://ui.example.com")
+    monkeypatch.setenv("TRUSTED_HOSTS", "api.example.com,testserver,localhost,127.0.0.1")
+    reset_settings()
+    return TestClient(create_app())
+
+
+def test_production_health_is_public(monkeypatch: pytest.MonkeyPatch):
+    client = _production_client(monkeypatch)
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "healthy"
+
+
+def test_production_predict_without_token_is_401(monkeypatch: pytest.MonkeyPatch):
+    client = _production_client(monkeypatch)
+    response = client.post(
+        "/predict",
+        files={"file": ("shirt.png", png_bytes(), "image/png")},
+    )
+    assert response.status_code == 401
+
+
+def test_production_predict_with_token_passes_auth(monkeypatch: pytest.MonkeyPatch):
+    client = _production_client(monkeypatch)
+    response = client.post(
+        "/predict",
+        files={"file": ("shirt.png", png_bytes(), "image/png")},
+        headers={"X-API-Key": "dast-not-for-production"},
+    )
+    assert response.status_code != 401
+    assert response.status_code in {200, 500}
+
+
+def test_production_hides_openapi(monkeypatch: pytest.MonkeyPatch):
+    client = _production_client(monkeypatch)
+    assert client.get("/docs").status_code == 404
+    assert client.get("/openapi.json").status_code == 404

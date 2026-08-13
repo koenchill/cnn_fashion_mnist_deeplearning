@@ -9,6 +9,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from backend.app.core.config import reset_settings
+from backend.app.core.security import reset_rate_limiter
 from backend.app.services.inference import reset_interpreter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +21,18 @@ def _reset_tflite_cache():
     reset_interpreter()
     yield
     reset_interpreter()
+
+
+@pytest.fixture(autouse=True)
+def _reset_security_state(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("ALLOW_ANON_PREDICT", "true")
+    monkeypatch.delenv("API_TOKEN", raising=False)
+    reset_settings()
+    reset_rate_limiter()
+    yield
+    reset_rate_limiter()
+    reset_settings()
 
 
 def png_bytes(size: tuple[int, int] = (64, 48), color: int = 180) -> bytes:
