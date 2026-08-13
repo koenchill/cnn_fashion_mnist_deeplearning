@@ -1,0 +1,22 @@
+# DRAFT: do not load on a cluster until Falco is installed and rules are reviewed.
+# Runtime detection examples only. Not a managed detection program.
+- rule: Fashion MNIST unexpected shell
+  desc: API or UI container started a shell
+  condition: >
+    spawned_process and
+    (container.image.repository contains "fashion-mnist-api"
+     or container.image.repository contains "fashion-mnist-frontend") and
+    (proc.name in (sh, bash, ash, zsh))
+  output: Unexpected shell in Fashion-MNIST container (user=%user.name command=%proc.cmdline)
+  priority: WARNING
+  tags: [container, mitre_execution]
+
+- rule: Fashion MNIST unexpected outbound
+  desc: Inference container opened a non-DNS outbound connection
+  condition: >
+    outbound and
+    container.image.repository contains "fashion-mnist-api" and
+    not fd.sport in (53)
+  output: Unexpected outbound from API container (dest=%fd.sip proto=%fd.l4proto)
+  priority: WARNING
+  tags: [network, mitre_exfiltration]

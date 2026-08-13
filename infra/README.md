@@ -12,6 +12,7 @@ infra/
 ├── argocd/              # DRAFT Application + AppProject
 ├── sealed-secrets/      # kubeseal extras (`API_TOKEN`)
 ├── kyverno/             # DRAFT admission policies (Audit)
+├── falco/               # DRAFT runtime rules
 ├── github/              # inactive Helm/cosign drafts (live lint is `.github/workflows/iac.yml`)
 └── terraform/           # cloud-agnostic IaC; env data in terraform/data/
 ```

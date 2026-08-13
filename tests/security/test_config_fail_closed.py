@@ -12,6 +12,8 @@ def test_development_defaults_allow_local_demo():
     validate_settings(settings)
     assert settings.app_env == "development"
     assert settings.allow_anon_predict is True
+    assert settings.require_request_mac is False
+    assert settings.trust_forwarded_client is True
     assert "*" not in settings.cors_origins
     assert settings.max_upload_bytes == 1_048_576
 
@@ -71,4 +73,14 @@ def test_production_accepts_explicit_allow_lists(monkeypatch: pytest.MonkeyPatch
     settings = settings_from_env()
     validate_settings(settings)
     assert settings.is_production is True
+    assert settings.require_request_mac is True
     assert settings.cors_origins == ("https://ui.example.com",)
+
+
+def test_request_mac_max_age_must_be_in_range(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("REQUEST_MAC_MAX_AGE_SEC", "0")
+    with pytest.raises(ValueError, match="REQUEST_MAC_MAX_AGE_SEC"):
+        validate_settings(settings_from_env())
+    monkeypatch.setenv("REQUEST_MAC_MAX_AGE_SEC", "601")
+    with pytest.raises(ValueError, match="REQUEST_MAC_MAX_AGE_SEC"):
+        validate_settings(settings_from_env())

@@ -80,6 +80,12 @@ spec:
               value: {{ .Values.env.trustedHosts | quote }}
             - name: EXPECTED_WORKLOAD_ID
               value: {{ .Values.env.expectedWorkloadId | quote }}
+            - name: TRUST_FORWARDED_CLIENT
+              value: {{ .Values.env.trustForwardedClient | default "true" | quote }}
+            - name: REQUIRE_REQUEST_MAC
+              value: {{ .Values.env.requireRequestMac | default "false" | quote }}
+            - name: REQUEST_MAC_MAX_AGE_SEC
+              value: {{ .Values.env.requestMacMaxAgeSec | default "90" | quote }}
             - name: API_TOKEN
               valueFrom:
                 secretKeyRef:

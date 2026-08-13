@@ -29,6 +29,9 @@ env_spec:
   corsOrigins: str()
   trustedHosts: str()
   expectedWorkloadId: str(required=False)
+  trustForwardedClient: str(required=False)
+  requireRequestMac: str(required=False)
+  requestMacMaxAgeSec: str(required=False)
 
 resources_spec:
   requests: map(str())

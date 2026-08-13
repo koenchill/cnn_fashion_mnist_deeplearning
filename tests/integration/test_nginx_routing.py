@@ -80,6 +80,8 @@ def test_prod_compose_is_fail_closed():
     assert 'user: "10001:10001"' in compose
     assert "no-new-privileges:true" in compose
     assert "EXPECTED_WORKLOAD_ID" in compose
+    assert "TRUST_FORWARDED_CLIENT=true" in compose
+    assert "REQUIRE_REQUEST_MAC=true" in compose
     assert "WORKLOAD_ID" in compose
     mtls = _read("docker-compose.mtls.yml")
     assert "BACKEND_BASE=https://fashion-mnist-api:8000" in mtls

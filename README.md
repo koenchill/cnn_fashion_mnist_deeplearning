@@ -43,6 +43,7 @@ Active development is on **`dev`**.
 │   ├── argocd/
 │   ├── sealed-secrets/           # API_TOKEN examples
 │   ├── kyverno/                  # DRAFT admission policies
+│   ├── falco/                    # DRAFT runtime rules
 │   ├── github/                   # inactive Helm/cosign drafts
 │   └── terraform/data/           # env values only
 ├── tests/
@@ -120,6 +121,8 @@ set TRUSTED_HOSTS=yourdomain.com,api.yourdomain.com
 set EXPECTED_WORKLOAD_ID=fashion-mnist-frontend
 ```
 
+Production also requires a short-lived request MAC (`X-Request-Ts` + `X-Request-Mac`) unless you set `REQUIRE_REQUEST_MAC=false` (DAST only). The BFF attaches the MAC from `API_TOKEN`. Rate limiting uses `X-Forwarded-For` only when the peer is in `TRUSTED_PROXY_CIDRS`.
+
 Put the same `API_TOKEN` on the frontend so the BFF can inject it, plus `WORKLOAD_ID=fashion-mnist-frontend`. Local demo stays `APP_ENV=development` (anonymous `/predict`). Compose uses that default.
 
 `WORKERS` is honored by `infra/docker/entrypoint-api.sh` (each worker loads TFLite; keep it 1–2).
@@ -190,7 +193,7 @@ docker compose -f infra/docker/docker-compose.yml up --build
 
 ## Kubernetes / Helm / Argo CD
 
-**Drafts.** See [infra/DRAFT.md](infra/DRAFT.md). Raw `infra/k8s` is production-shaped (fail-closed, non-root, mandatory `API_TOKEN`). Helm default values stay development for CI lint; `values-production.yaml` is fail-closed. Staging/prod values can set `model.fetchFromS3: true` plus an IRSA annotation so an init container copies the gitignored `.tflite` from the Terraform models bucket. Do not apply until hosts, secrets, unique bucket names, and DNS are real. Argo CD automated sync is off.
+**Drafts.** See [infra/DRAFT.md](infra/DRAFT.md). Raw `infra/k8s` is production-shaped (fail-closed, non-root, mandatory `API_TOKEN`, restricted namespace PSS, frontend NetworkPolicy). Helm default values stay development for CI lint; `values-production.yaml` is fail-closed. Staging/prod values can set `model.fetchFromS3: true` plus an IRSA annotation so an init container copies the gitignored `.tflite` from the Terraform models bucket. Falco rules and Kyverno stay draft. Do not apply until hosts, secrets, unique bucket names, and DNS are real. Argo CD automated sync is off.
 
 ## Terraform
 

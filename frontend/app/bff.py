@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import os
+import time
 
 import httpx
 from fastapi import HTTPException, Request
@@ -35,6 +38,26 @@ def _httpx_client() -> httpx.AsyncClient:
     return httpx.AsyncClient(**kwargs)
 
 
+def _forward_client_ip(request: Request, headers: dict[str, str]) -> None:
+    forwarded = request.headers.get("x-forwarded-for", "").strip()
+    real_ip = request.headers.get("x-real-ip", "").strip()
+    if forwarded:
+        headers["X-Forwarded-For"] = forwarded
+    elif request.client and request.client.host:
+        headers["X-Forwarded-For"] = request.client.host
+    if real_ip:
+        headers["X-Real-IP"] = real_ip
+
+
+def _attach_request_mac(headers: dict[str, str], token: str, workload: str) -> None:
+    if not token:
+        return
+    timestamp = str(int(time.time()))
+    payload = f"{timestamp}:{workload}".encode("utf-8")
+    headers["X-Request-Ts"] = timestamp
+    headers["X-Request-Mac"] = hmac.new(token.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+
+
 async def forward(request: Request, backend_path: str, *, inject_token: bool) -> Response:
     base = backend_base()
     if not base:
@@ -47,6 +70,7 @@ async def forward(request: Request, backend_path: str, *, inject_token: bool) ->
         if content_type:
             headers["content-type"] = content_type
         body = await request.body()
+    _forward_client_ip(request, headers)
     workload = _workload_id()
     if workload:
         headers["X-Workload-Id"] = workload
@@ -54,6 +78,7 @@ async def forward(request: Request, backend_path: str, *, inject_token: bool) ->
         token = _server_token()
         if token:
             headers["X-API-Key"] = token
+            _attach_request_mac(headers, token, workload)
 
     try:
         async with _httpx_client() as client:

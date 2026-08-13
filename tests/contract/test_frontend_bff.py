@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -63,7 +66,32 @@ def test_bff_predict_injects_server_token_not_browser_header(
     assert _FakeAsyncClient.last["url"] == "http://fashion-mnist-api:8000/predict"
     assert _FakeAsyncClient.last["headers"]["X-API-Key"] == "server-secret"
     assert _FakeAsyncClient.last["headers"]["X-Workload-Id"] == "fashion-mnist-frontend"
+    assert _FakeAsyncClient.last["headers"]["X-Forwarded-For"]
+    ts = _FakeAsyncClient.last["headers"]["X-Request-Ts"]
+    expected_mac = hmac.new(
+        b"server-secret",
+        f"{ts}:fashion-mnist-frontend".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    assert _FakeAsyncClient.last["headers"]["X-Request-Mac"] == expected_mac
     assert "browser-guess" not in _FakeAsyncClient.last["headers"].values()
+
+
+def test_bff_predict_forwards_client_xff(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("BACKEND_BASE", "http://fashion-mnist-api:8000")
+    monkeypatch.setenv("API_TOKEN", "server-secret")
+    monkeypatch.setenv("WORKLOAD_ID", "fashion-mnist-frontend")
+    monkeypatch.setattr("frontend.app.bff._httpx_client", lambda: _FakeAsyncClient())
+    _FakeAsyncClient.last = {}
+
+    response = client.post(
+        "/api/predict",
+        files={"file": ("shirt.png", png_bytes(), "image/png")},
+        headers={"X-Forwarded-For": "203.0.113.50", "X-Real-IP": "203.0.113.50"},
+    )
+    assert response.status_code == 200
+    assert _FakeAsyncClient.last["headers"]["X-Forwarded-For"] == "203.0.113.50"
+    assert _FakeAsyncClient.last["headers"]["X-Real-IP"] == "203.0.113.50"
 
 
 def test_bff_health_does_not_send_token(monkeypatch: pytest.MonkeyPatch):
@@ -77,3 +105,4 @@ def test_bff_health_does_not_send_token(monkeypatch: pytest.MonkeyPatch):
     assert response.status_code == 200
     assert _FakeAsyncClient.last["url"].endswith("/health")
     assert "X-API-Key" not in _FakeAsyncClient.last["headers"]
+    assert "X-Request-Mac" not in _FakeAsyncClient.last["headers"]

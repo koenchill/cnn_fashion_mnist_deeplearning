@@ -13,15 +13,15 @@ Use it as an engineering traceability aid.
 
 | Control | Title (short) | Implementation | Verification |
 |---|---|---|---|
-| AC-3 | Access enforcement | `/predict` requires `API_TOKEN` and `X-Workload-Id` when `APP_ENV=production`; UI BFF injects both | `tests/security/test_auth.py`, `test_frontend_bff.py` |
-| AC-7 | Unsuccessful login / brute force (analog) | Per-IP rate limit on `/predict` | `tests/security/test_rate_limit.py` |
+| AC-3 | Access enforcement | `/predict` requires `API_TOKEN`, `X-Workload-Id`, and a request MAC when `APP_ENV=production`; UI BFF injects all three | `tests/security/test_auth.py`, `test_frontend_bff.py` |
+| AC-7 | Unsuccessful login / brute force (analog) | Per-client rate limit on `/predict`; forwarded IP used only from trusted proxies | `tests/security/test_rate_limit.py` |
 | AU-2 / AU-3 | Audit events / content | Predict audit: client, bytes, sanitized filename, class id | `backend/app/core/security.py` |
 | CM-2 | Baseline configuration | Golden-path folders, Terraform data split, Helm values | QA integration tests |
-| IA-2 | Identification and authentication | Workload API token (`X-API-Key` or Bearer) | `test_auth.py` |
+| IA-2 | Identification and authentication | Workload API token (`X-API-Key` or Bearer) plus short-lived request MAC | `test_auth.py` |
 | RA-5 | Vulnerability monitoring | pip-audit (TFLite serving) + Trivy fs/API+frontend images CRITICAL + OSV HIGH/CRITICAL + ZAP | `ci-security.yml` |
 | SA-11 | Developer security testing | SAST Bandit/Semgrep + pytest security suite | `ci-security.yml`, `tests/security/` |
 | SC-5 | Denial of service (partial) | Upload cap 1 MiB; rate limit; nginx `client_max_body_size 1m` | `test_upload_validation.py`, nginx tests |
-| SC-7 | Boundary protection | nginx publishes UI; BFF calls ClusterIP API; NetworkPolicy allows frontend → API | `test_nginx_routing.py`, `networkpolicy.yaml` |
+| SC-7 | Boundary protection | nginx publishes UI; BFF calls ClusterIP API; NetworkPolicy allows frontend → API and restricts frontend egress | `test_nginx_routing.py`, `networkpolicy.yaml` |
 | SC-8 | Transmission confidentiality | TLS server block + HSTS in `nginx.tls.conf` | `test_nginx_routing.py` |
 | SI-10 | Information input validation | Content-type, magic bytes, markup reject | `test_upload_validation.py`, `test_prompt_injection.py` |
 | SI-11 | Error handling | Production messages do not echo exception text | `test_config_fail_closed.py` / auth tests |

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.core.config import reset_settings
 from backend.app.main import create_app
-from tests.conftest import png_bytes
+from tests.conftest import png_bytes, predict_auth_headers
 
 
 def _production_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
@@ -49,13 +51,33 @@ def test_production_predict_with_token_passes_auth(monkeypatch: pytest.MonkeyPat
     response = client.post(
         "/predict",
         files={"file": ("shirt.png", png_bytes(), "image/png")},
+        headers=predict_auth_headers(),
+    )
+    assert response.status_code != 401
+    assert response.status_code in {200, 500}
+
+
+def test_production_predict_token_without_mac_is_401(monkeypatch: pytest.MonkeyPatch):
+    client = _production_client(monkeypatch)
+    response = client.post(
+        "/predict",
+        files={"file": ("shirt.png", png_bytes(), "image/png")},
         headers={
             "X-API-Key": "dast-not-for-production",
             "X-Workload-Id": "fashion-mnist-frontend",
         },
     )
-    assert response.status_code != 401
-    assert response.status_code in {200, 500}
+    assert response.status_code == 401
+
+
+def test_production_predict_stale_mac_is_401(monkeypatch: pytest.MonkeyPatch):
+    client = _production_client(monkeypatch)
+    response = client.post(
+        "/predict",
+        files={"file": ("shirt.png", png_bytes(), "image/png")},
+        headers=predict_auth_headers(timestamp=str(int(time.time()) - 200)),
+    )
+    assert response.status_code == 401
 
 
 def test_production_predict_with_token_but_wrong_workload_is_401(

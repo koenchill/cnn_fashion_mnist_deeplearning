@@ -36,3 +36,4 @@ def test_dast_helper_source_avoids_bandit_hotspots() -> None:
     assert "--mode" in source
     assert "production" in source
     assert "EXPECTED_WORKLOAD_ID" in source
+    assert "REQUIRE_REQUEST_MAC" in source

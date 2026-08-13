@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import time
 from pathlib import Path
 
 import numpy as np
@@ -10,7 +11,7 @@ import pytest
 from PIL import Image
 
 from backend.app.core.config import reset_settings
-from backend.app.core.security import reset_rate_limiter
+from backend.app.core.security import build_request_mac, reset_rate_limiter
 from backend.app.services.inference import reset_interpreter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +35,21 @@ def _reset_security_state(monkeypatch: pytest.MonkeyPatch):
     yield
     reset_rate_limiter()
     reset_settings()
+
+
+def predict_auth_headers(
+    token: str = "dast-not-for-production",
+    workload_id: str = "fashion-mnist-frontend",
+    *,
+    timestamp: str | None = None,
+) -> dict[str, str]:
+    ts = timestamp if timestamp is not None else str(int(time.time()))
+    return {
+        "X-API-Key": token,
+        "X-Workload-Id": workload_id,
+        "X-Request-Ts": ts,
+        "X-Request-Mac": build_request_mac(token, ts, workload_id),
+    }
 
 
 def png_bytes(size: tuple[int, int] = (64, 48), color: int = 180) -> bytes:

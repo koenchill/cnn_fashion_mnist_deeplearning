@@ -37,7 +37,7 @@ Local image scan: `scripts/scan_runtime_image.sh`. Training extras (full TensorF
 | Tool | Target | Gate |
 |---|---|---|
 | OWASP ZAP baseline | Anon API (`scripts/start_dast_target.py`) | Fail on ZAP **FAIL** severities (`-I` ignores WARN noise) |
-| OWASP ZAP baseline | Token-required API (`--mode production`) | Same; ZAP sends `X-API-Key` |
+| OWASP ZAP baseline | Token-required API (`--mode production`) | Same; ZAP sends `X-API-Key` and `X-Workload-Id`; request MAC is off because ZAP cannot HMAC |
 | OWASP ZAP baseline | nginx join on `:8080` (`join-smoke`) | Same, after `curl /` and `/api/health` |
 
 The default DAST target is the FastAPI backend in development mode (anonymous `/predict` so ZAP can crawl). Production identity is also scanned in `dast-production` and enforced by unit/contract tests. The join smoke uses `infra/docker/docker-compose.ci-smoke.yml` so it does not need a gitignored `.tflite`.

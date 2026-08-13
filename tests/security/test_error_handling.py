@@ -10,7 +10,7 @@ from backend.app.core.config import reset_settings, settings_from_env
 from backend.app.core.errors import InvalidImageError
 from backend.app.main import app, create_app
 from backend.app.services.inference import preprocess_image
-from tests.conftest import FakeInterpreter, png_bytes
+from tests.conftest import FakeInterpreter, png_bytes, predict_auth_headers
 
 
 @pytest.fixture
@@ -74,10 +74,7 @@ def test_production_unhandled_error_does_not_leak(
     response = client.post(
         "/predict",
         files={"file": ("shirt.png", png_bytes(), "image/png")},
-        headers={
-            "X-API-Key": "dast-not-for-production",
-            "X-Workload-Id": "fashion-mnist-frontend",
-        },
+        headers=predict_auth_headers(),
     )
     assert response.status_code == 500
     detail = response.json()["detail"]
@@ -91,10 +88,7 @@ def test_production_model_error_is_generic(monkeypatch: pytest.MonkeyPatch):
     response = client.post(
         "/predict",
         files={"file": ("shirt.png", png_bytes(), "image/png")},
-        headers={
-            "X-API-Key": "dast-not-for-production",
-            "X-Workload-Id": "fashion-mnist-frontend",
-        },
+        headers=predict_auth_headers(),
     )
     assert response.status_code == 500
     detail = response.json()["detail"]

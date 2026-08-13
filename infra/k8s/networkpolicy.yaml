@@ -27,3 +27,34 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: fashion-mnist-frontend
+  labels:
+    app: fashion-mnist-frontend
+spec:
+  podSelector:
+    matchLabels:
+      app: fashion-mnist-frontend
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8001
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app: fashion-mnist-api
+      ports:
+        - protocol: TCP
+          port: 8000

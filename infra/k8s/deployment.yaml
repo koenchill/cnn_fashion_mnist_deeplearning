@@ -79,6 +79,10 @@ spec:
           value: "yourdomain.com,www.yourdomain.com"
         - name: EXPECTED_WORKLOAD_ID
           value: "fashion-mnist-frontend"
+        - name: TRUST_FORWARDED_CLIENT
+          value: "true"
+        - name: REQUIRE_REQUEST_MAC
+          value: "true"
         - name: API_TOKEN
           valueFrom:
             secretKeyRef:

@@ -38,6 +38,15 @@ CLASS_NAMES = [
 _TRUE = {"1", "true", "yes", "on"}
 _DEFAULT_DEV_CORS = ("http://127.0.0.1:8001", "http://localhost:8001")
 _DEFAULT_DEV_HOSTS = ("localhost", "127.0.0.1", "testserver")
+_DEFAULT_TRUSTED_PROXIES = (
+    "127.0.0.1/32",
+    "::1/128",
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "testserver",
+    "localhost",
+)
 
 
 def _parse_csv(raw: str | None) -> tuple[str, ...]:
@@ -73,6 +82,10 @@ class Settings:
     trusted_hosts: tuple[str, ...]
     max_upload_bytes: int
     rate_limit_per_minute: int
+    trust_forwarded_client: bool
+    trusted_proxy_cidrs: tuple[str, ...]
+    require_request_mac: bool
+    request_mac_max_age_sec: int
 
     @property
     def is_production(self) -> bool:
@@ -97,6 +110,10 @@ def settings_from_env() -> Settings:
         trusted_hosts=hosts,
         max_upload_bytes=_env_int("MAX_UPLOAD_BYTES", 1_048_576),
         rate_limit_per_minute=_env_int("RATE_LIMIT_PER_MINUTE", 60),
+        trust_forwarded_client=_env_bool("TRUST_FORWARDED_CLIENT", default=True),
+        trusted_proxy_cidrs=_parse_csv(os.getenv("TRUSTED_PROXY_CIDRS")) or _DEFAULT_TRUSTED_PROXIES,
+        require_request_mac=_env_bool("REQUIRE_REQUEST_MAC", default=is_production),
+        request_mac_max_age_sec=_env_int("REQUEST_MAC_MAX_AGE_SEC", 90),
     )
 
 
@@ -108,6 +125,10 @@ def validate_settings(settings: Settings) -> None:
         raise ValueError("MAX_UPLOAD_BYTES must be between 1 and 5000000")
     if settings.rate_limit_per_minute <= 0 or settings.rate_limit_per_minute > 10_000:
         raise ValueError("RATE_LIMIT_PER_MINUTE must be between 1 and 10000")
+    if settings.request_mac_max_age_sec <= 0 or settings.request_mac_max_age_sec > 600:
+        raise ValueError("REQUEST_MAC_MAX_AGE_SEC must be between 1 and 600")
+    if not settings.trusted_proxy_cidrs:
+        raise ValueError("TRUSTED_PROXY_CIDRS must not be empty")
     if not settings.is_production:
         return
     if not settings.api_token:

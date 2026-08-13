@@ -27,6 +27,9 @@ services:
       - CORS_ORIGINS=${CORS_ORIGINS:?CORS_ORIGINS is required}
       - TRUSTED_HOSTS=${TRUSTED_HOSTS:?TRUSTED_HOSTS is required}
       - EXPECTED_WORKLOAD_ID=${EXPECTED_WORKLOAD_ID:-fashion-mnist-frontend}
+      - TRUST_FORWARDED_CLIENT=true
+      - REQUIRE_REQUEST_MAC=true
+      - REQUEST_MAC_MAX_AGE_SEC=90
     volumes:
       - ../../backend/artifacts:/app/backend/artifacts:ro
     restart: unless-stopped

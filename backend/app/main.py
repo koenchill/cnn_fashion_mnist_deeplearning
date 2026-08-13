@@ -20,6 +20,7 @@ from backend.app.core.errors import (
 from backend.app.core.security import (
     SecurityHeadersMiddleware,
     audit_predict,
+    client_rate_limit_key,
     enforce_predict_rate_limit,
     require_predict_auth,
 )
@@ -108,7 +109,7 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=400, detail="Failed to read upload") from exc
 
         filename = validate_upload(file, file_bytes, cfg)
-        client = request.client.host if request.client else "unknown"
+        client = client_rate_limit_key(request, cfg)
         try:
             result = predict_bytes(file_bytes)
         except ModelUnavailableError as exc:

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import hmac
+import ipaddress
 import logging
 import threading
 import time
@@ -82,6 +84,52 @@ def require_predict_auth(request: Request, settings: Settings | None = None) -> 
         extract_workload_id(request), cfg.expected_workload_id
     ):
         raise HTTPException(status_code=401, detail="Authentication required")
+    _require_request_mac(request, cfg)
+
+
+def build_request_mac(token: str, timestamp: str, workload_id: str) -> str:
+    payload = f"{timestamp}:{workload_id}".encode("utf-8")
+    return hmac.new(token.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+
+
+def _require_request_mac(request: Request, settings: Settings) -> None:
+    if not settings.require_request_mac:
+        return
+    timestamp = request.headers.get("x-request-ts", "").strip()
+    offered = request.headers.get("x-request-mac", "").strip()
+    if not timestamp.isdigit():
+        raise HTTPException(status_code=401, detail="Authentication required")
+    age = abs(time.time() - int(timestamp))
+    if age > settings.request_mac_max_age_sec:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    expected = build_request_mac(settings.api_token, timestamp, extract_workload_id(request))
+    if not _tokens_match(offered, expected):
+        raise HTTPException(status_code=401, detail="Authentication required")
+
+
+def _peer_is_trusted(peer: str, trusted: tuple[str, ...]) -> bool:
+    if peer in trusted:
+        return True
+    try:
+        ip = ipaddress.ip_address(peer)
+    except ValueError:
+        return False
+    for item in trusted:
+        try:
+            if ip in ipaddress.ip_network(item, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def client_rate_limit_key(request: Request, settings: Settings) -> str:
+    peer = request.client.host if request.client else "unknown"
+    if settings.trust_forwarded_client and _peer_is_trusted(peer, settings.trusted_proxy_cidrs):
+        forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        real_ip = request.headers.get("x-real-ip", "").strip()
+        return forwarded or real_ip or peer
+    return peer
 
 
 def _tokens_match(offered: str, expected: str) -> bool:
@@ -95,7 +143,7 @@ def _tokens_match(offered: str, expected: str) -> bool:
 
 def enforce_predict_rate_limit(request: Request, settings: Settings | None = None) -> None:
     cfg = settings or get_settings()
-    client = request.client.host if request.client else "unknown"
+    client = client_rate_limit_key(request, cfg)
     if not _rate_limiter.allow(client, cfg.rate_limit_per_minute):
         raise HTTPException(status_code=429, detail="Rate limit exceeded")
 

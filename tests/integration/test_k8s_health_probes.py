@@ -29,6 +29,8 @@ def test_k8s_deployment_probes_health_on_api_port():
     assert "automountServiceAccountToken: false" in text
     assert "API_TOKEN" in text
     assert "EXPECTED_WORKLOAD_ID" in text
+    assert "TRUST_FORWARDED_CLIENT" in text
+    assert "REQUIRE_REQUEST_MAC" in text
     assert "WORKLOAD_ID" in text
     assert "fashion-mnist-frontend" in text
     assert "kind: ServiceAccount" in text
@@ -42,9 +44,20 @@ def test_k8s_network_policy_limits_api_ingress():
     assert "kind: NetworkPolicy" in text
     assert "app: fashion-mnist-api" in text
     assert "app: fashion-mnist-frontend" in text
+    assert "name: fashion-mnist-frontend" in text
     assert "port: 8000" in text
+    assert "port: 8001" in text
     assert "Egress" in text
     assert "port: 443" not in text
+
+
+def test_k8s_namespace_enforces_restricted_pss():
+    text = (ROOT / "infra" / "k8s" / "namespace.yaml").read_text(encoding="utf-8")
+    assert "kind: Namespace" in text
+    assert "pod-security.kubernetes.io/enforce: restricted" in text
+    assert "pod-security.kubernetes.io/audit: restricted" in text
+    assert "pod-security.kubernetes.io/warn: restricted" in text
+    assert "DRAFT" in text
 
 
 def test_gitops_manifests_are_marked_draft():
@@ -56,6 +69,8 @@ def test_gitops_manifests_are_marked_draft():
         ROOT / "infra" / "argocd" / "application-production.yaml",
         ROOT / "infra" / "argocd" / "application-staging.yaml",
         ROOT / "infra" / "kyverno" / "clusterpolicy.yaml",
+        ROOT / "infra" / "k8s" / "namespace.yaml",
+        ROOT / "infra" / "falco" / "rules.yaml",
     )
     for path in paths:
         text = path.read_text(encoding="utf-8")
@@ -102,6 +117,12 @@ def test_helm_chart_joins_frontend_and_backend():
     assert "kind: ServiceAccount" in sa
     assert "component: frontend" in sa
     assert "EXPECTED_WORKLOAD_ID" in backend
+    assert "TRUST_FORWARDED_CLIENT" in backend
+    assert "REQUIRE_REQUEST_MAC" in backend
+    assert "component: frontend" in np_text
+    assert "fashion-mnist.frontendSelectorLabels" in np_text
+    assert "@sha256:" in values
+    assert "amazon/aws-cli:2.17.56@sha256:" in values
     assert "frontend:" in values
     assert "targetPort: 8001" in values
     assert "app.kubernetes.io/component: backend" in (
