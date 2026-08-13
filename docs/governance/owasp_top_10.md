@@ -12,7 +12,7 @@ Controls in this repo. This is a mapping, not a penetration-test report or certi
 | A06 Vulnerable Components | Dependency CVEs | pip-audit (test, frontend, TFLite serving), Trivy fs + API/frontend images CRITICAL, OSV HIGH/CRITICAL gate, CycloneDX SBOM |
 | A07 Identification and Auth Failures | Missing/weak auth | `hmac.compare_digest` on API token and request MAC; rate limit on `/predict` |
 | A08 Software and Data Integrity | Supply-chain drift | Pin GitHub Actions by SHA; SCA gates; model file not in git |
-| A09 Security Logging Failures | Pixel/secret leakage | Predict audit logs client, size, sanitized filename, class id — not pixels or tokens |
+| A09 Security Logging Failures | Pixel/secret leakage | JSON predict audit logs client, size, sanitized filename, class id, and request id — not pixels or tokens |
 | A10 SSRF | User-controlled URL fetch | API accepts multipart image bytes only; no URL/fetch parameter |
 
 Frontend CSP and nginx headers repeat A05 in depth. Local `start_frontend.bat` uses the BFF (`API_BROWSER_BASE=/api`, `BACKEND_BASE=http://127.0.0.1:8000`). nginx same-origin is the golden-path join.

@@ -7,7 +7,7 @@ Configs recovered from the original Colab notebook (cells 22–81), filed as rea
 ```text
 infra/
 ├── docker/              # image, compose, nginx, TLS/certbot
-├── k8s/                 # DRAFT raw API + frontend BFF join
+├── k8s/                 # DRAFT raw API + frontend BFF join + quota/PDB
 ├── helm/                # DRAFT chart; S3/IRSA model pull when enabled
 ├── argocd/              # DRAFT Application + AppProject
 ├── sealed-secrets/      # kubeseal extras (`API_TOKEN`)

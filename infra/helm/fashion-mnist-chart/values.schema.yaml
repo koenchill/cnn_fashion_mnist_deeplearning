@@ -10,6 +10,8 @@ autoscaling: include('autoscaling_spec')
 serviceAccount: include('service_account_spec')
 model: include('model_spec')
 networkPolicy: include('network_policy_spec')
+podDisruptionBudget: include('pdb_spec', required=False)
+resourceQuota: include('resource_quota_spec', required=False)
 mtls: include('mtls_spec')
 
 ---
@@ -93,6 +95,18 @@ model_spec:
 
 network_policy_spec:
   enabled: bool()
+
+pdb_spec:
+  enabled: bool()
+  minAvailable: int(min=1)
+
+resource_quota_spec:
+  enabled: bool()
+  pods: str()
+  requestsCpu: str()
+  requestsMemory: str()
+  limitsCpu: str()
+  limitsMemory: str()
 
 mtls_spec:
   enabled: bool()

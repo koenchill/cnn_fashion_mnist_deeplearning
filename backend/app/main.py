@@ -23,6 +23,7 @@ from backend.app.core.security import (
     client_rate_limit_key,
     enforce_predict_rate_limit,
     require_predict_auth,
+    resolve_request_id,
 )
 from backend.app.core.uploads import read_upload_limited, validate_upload
 from backend.app.services.inference import get_interpreter, predict_bytes
@@ -35,8 +36,15 @@ def _raise_predict_error(
     size: int,
     status_code: int,
     detail: str,
+    request_id: str = "-",
 ) -> NoReturn:
-    audit_predict(client=client, filename=filename, size=size, class_id=None)
+    audit_predict(
+        client=client,
+        filename=filename,
+        size=size,
+        class_id=None,
+        request_id=request_id,
+    )
     raise HTTPException(status_code=status_code, detail=detail)
 
 
@@ -56,7 +64,7 @@ def create_app() -> FastAPI:
         allow_origins=list(settings.cors_origins),
         allow_credentials=False,
         allow_methods=["GET", "POST"],
-        allow_headers=["Authorization", "Content-Type", "X-API-Key"],
+        allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-Request-Id"],
     )
     install_exception_handlers(application)
 
@@ -110,6 +118,7 @@ def create_app() -> FastAPI:
 
         filename = validate_upload(file, file_bytes, cfg)
         client = client_rate_limit_key(request, cfg)
+        request_id = resolve_request_id(request)
         try:
             result = predict_bytes(file_bytes)
         except ModelUnavailableError as exc:
@@ -123,6 +132,7 @@ def create_app() -> FastAPI:
                     public="Model unavailable",
                     debug=str(exc),
                 ),
+                request_id=request_id,
             )
         except InvalidImageError as exc:
             _raise_predict_error(
@@ -135,6 +145,7 @@ def create_app() -> FastAPI:
                     public="Invalid image format",
                     debug=f"Invalid image format: {exc}",
                 ),
+                request_id=request_id,
             )
         except InferenceError as exc:
             _raise_predict_error(
@@ -147,6 +158,7 @@ def create_app() -> FastAPI:
                     public="Inference failed",
                     debug=str(exc),
                 ),
+                request_id=request_id,
             )
         except Exception:
             error_logger.exception("unhandled_predict_error")
@@ -156,6 +168,7 @@ def create_app() -> FastAPI:
                 size=len(file_bytes),
                 status_code=500,
                 detail="Internal server error",
+                request_id=request_id,
             )
 
         result["filename"] = filename
@@ -164,6 +177,7 @@ def create_app() -> FastAPI:
             filename=filename,
             size=len(file_bytes),
             class_id=int(result["class_id"]),
+            request_id=request_id,
         )
         return result
 

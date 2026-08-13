@@ -59,6 +59,7 @@ services:
       - BACKEND_BASE=http://fashion-mnist-api:8000
       - API_TOKEN=${API_TOKEN:?API_TOKEN is required}
       - WORKLOAD_ID=${WORKLOAD_ID:-fashion-mnist-frontend}
+      - MAX_UPLOAD_BYTES=1048576
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]

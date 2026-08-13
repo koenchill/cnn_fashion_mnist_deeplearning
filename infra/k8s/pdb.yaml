@@ -1,0 +1,24 @@
+# DRAFT: do not apply until hosts, secrets, and DNS are real.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: fashion-mnist-api
+  labels:
+    app: fashion-mnist-api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: fashion-mnist-api
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: fashion-mnist-frontend
+  labels:
+    app: fashion-mnist-frontend
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: fashion-mnist-frontend

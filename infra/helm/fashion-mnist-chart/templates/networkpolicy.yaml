@@ -2,6 +2,18 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
+  name: {{ include "fashion-mnist.fullname" . }}-default-deny
+  labels:
+    {{- include "fashion-mnist.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
   name: {{ include "fashion-mnist.fullname" . }}
   labels:
     {{- include "fashion-mnist.labels" . | nindent 4 }}

@@ -25,6 +25,8 @@ def test_nginx_routes_api_prefix_to_frontend_bff_and_root_to_frontend():
     assert "limit_req zone=predict" in conf
     assert "X-Content-Type-Options nosniff" in conf
     assert "X-Frame-Options DENY" in conf
+    assert "X-Request-Id $fashion_request_id" in conf
+    assert "$request_id" in conf
     predict_at = conf.index("location = /api/predict")
     api_at = conf.index("location /api/")
     root_at = conf.rindex("location / {")
@@ -41,6 +43,7 @@ def test_tls_nginx_keeps_the_same_split():
     assert "client_max_body_size 1m" in conf
     assert "limit_req_zone $binary_remote_addr zone=predict" in conf
     assert "location = /api/predict" in conf
+    assert "X-Request-Id $fashion_request_id" in conf
 
 
 def test_nginx_compose_wires_bff_and_honors_workers_and_ready():
@@ -82,6 +85,7 @@ def test_prod_compose_is_fail_closed():
     assert "EXPECTED_WORKLOAD_ID" in compose
     assert "TRUST_FORWARDED_CLIENT=true" in compose
     assert "REQUIRE_REQUEST_MAC=true" in compose
+    assert "MAX_UPLOAD_BYTES=1048576" in compose
     assert "WORKLOAD_ID" in compose
     mtls = _read("docker-compose.mtls.yml")
     assert "BACKEND_BASE=https://fashion-mnist-api:8000" in mtls

@@ -71,6 +71,9 @@ def test_gitops_manifests_are_marked_draft():
         ROOT / "infra" / "kyverno" / "clusterpolicy.yaml",
         ROOT / "infra" / "k8s" / "namespace.yaml",
         ROOT / "infra" / "falco" / "rules.yaml",
+        ROOT / "infra" / "k8s" / "default-deny-networkpolicy.yaml",
+        ROOT / "infra" / "k8s" / "resourcequota.yaml",
+        ROOT / "infra" / "k8s" / "pdb.yaml",
     )
     for path in paths:
         text = path.read_text(encoding="utf-8")
@@ -121,6 +124,14 @@ def test_helm_chart_joins_frontend_and_backend():
     assert "REQUIRE_REQUEST_MAC" in backend
     assert "component: frontend" in np_text
     assert "fashion-mnist.frontendSelectorLabels" in np_text
+    assert "default-deny" in np_text
+    assert "kind: PodDisruptionBudget" in (chart / "templates" / "pdb.yaml").read_text(
+        encoding="utf-8"
+    )
+    assert "kind: ResourceQuota" in (chart / "templates" / "resourcequota.yaml").read_text(
+        encoding="utf-8"
+    )
+    assert "MAX_UPLOAD_BYTES" in frontend
     assert "@sha256:" in values
     assert "amazon/aws-cli:2.17.56@sha256:" in values
     assert "frontend:" in values

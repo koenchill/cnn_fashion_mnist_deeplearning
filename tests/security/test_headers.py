@@ -19,6 +19,9 @@ def test_backend_health_sets_security_headers():
     assert response.headers["Referrer-Policy"] == "no-referrer"
     assert "default-src 'none'" in response.headers["Content-Security-Policy"]
     assert response.headers["Cache-Control"] == "no-store"
+    assert response.headers["X-Request-Id"]
+    echoed = backend.get("/health", headers={"X-Request-Id": "client-req-123456"}).headers
+    assert echoed["X-Request-Id"] == "client-req-123456"
 
 
 def test_frontend_index_sets_csp_for_same_origin_ui():
@@ -29,3 +32,4 @@ def test_frontend_index_sets_csp_for_same_origin_ui():
     assert "script-src 'self'" in csp
     assert "frame-ancestors 'none'" in csp
     assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Request-Id"]

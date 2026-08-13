@@ -15,7 +15,7 @@ Use it as an engineering traceability aid.
 |---|---|---|---|
 | AC-3 | Access enforcement | `/predict` requires `API_TOKEN`, `X-Workload-Id`, and a request MAC when `APP_ENV=production`; UI BFF injects all three | `tests/security/test_auth.py`, `test_frontend_bff.py` |
 | AC-7 | Unsuccessful login / brute force (analog) | Per-client rate limit on `/predict`; forwarded IP used only from trusted proxies | `tests/security/test_rate_limit.py` |
-| AU-2 / AU-3 | Audit events / content | Predict audit: client, bytes, sanitized filename, class id | `backend/app/core/security.py` |
+| AU-2 / AU-3 | Audit events / content | JSON predict audit: client, bytes, sanitized filename, class id, request id | `backend/app/core/security.py` |
 | CM-2 | Baseline configuration | Golden-path folders, Terraform data split, Helm values | QA integration tests |
 | IA-2 | Identification and authentication | Workload API token (`X-API-Key` or Bearer) plus short-lived request MAC | `test_auth.py` |
 | RA-5 | Vulnerability monitoring | pip-audit (TFLite serving) + Trivy fs/API+frontend images CRITICAL + OSV HIGH/CRITICAL + ZAP | `ci-security.yml` |

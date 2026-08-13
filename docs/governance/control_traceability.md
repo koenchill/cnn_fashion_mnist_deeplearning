@@ -11,7 +11,9 @@ Maps implemented controls to evidence. Not a certification or ATO claim.
 | Upload bounds + magic bytes | SI-10 / OWASP A03 | `uploads.py` | `tests/security/test_upload_validation.py` |
 | Prompt / output policy | AI RMF Map/Measure | `prompt_policy.py` | `tests/security/test_prompt_injection.py` |
 | Security headers | OWASP A05 | API, UI, nginx | `tests/security/test_headers.py` |
-| Audit without pixels | AU-2 / AU-3 | `audit_predict` | code review + no image bytes in log fmt |
+| Audit without pixels | AU-2 / AU-3 | JSON `audit_predict` with request id | code review + no image bytes in log fmt |
+| Request correlation | AU-3 | `X-Request-Id` on API, BFF, nginx | `tests/security/test_headers.py` |
+| MAC replay | IA-2 / AC-3 | in-process seen-MAC cache | `tests/security/test_auth.py` |
 | SAST | SA-11 / RA-5 | Bandit + Semgrep | `ci-security.yml` job `sast` |
 | SCA | RA-5 / A06 | pip-audit allowlist + Trivy fs/API+frontend images + OSV HIGH/CRITICAL | `security/sca-allowlist.txt` |
 | DAST | SA-11 | OWASP ZAP: anon API, token-required API, nginx join | `ci-security.yml` jobs `dast`, `dast-production`, `join-smoke` |

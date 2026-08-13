@@ -10,5 +10,6 @@
 | CYB-03 | Compose nginx uses HTTP upstream | Network isolation on Docker bridge; TLS at edge; prod compose uses TLS nginx | Low for lab | 2026-11-01 |
 | CYB-04 | Container runs as root | UID 10001 in images; k8s/Helm securityContext drop ALL, read-only root | Low | 2026-11-01 |
 | CYB-05 | In-process rate limit is per worker | nginx `limit_req` on `/api/predict`; ingress limit-rps; Python limiter keys forwarded client IP only from trusted proxies | Medium until a shared store/WAF | 2026-11-01 |
-| CYB-06 | Shared static API_TOKEN | BFF injects token, `X-Workload-Id`, and a short-lived request MAC; IRSA for S3 only; mTLS is opt-in lab overlay | Medium until a real IdP | 2026-11-01 |
+| CYB-06 | Shared static API_TOKEN | BFF injects token, `X-Workload-Id`, and a short-lived request MAC; replayed MACs are rejected in-process; IRSA for S3 only; mTLS is opt-in lab overlay | Medium until a real IdP | 2026-11-01 |
+| CYB-07 | Missing request correlation | `X-Request-Id` on API, BFF, and nginx; JSON predict audit includes it | Low | 2026-11-01 |
 | GOV-01 | Readers infer FedRAMP/NIST certification | Explicit non-claims + tests | Low | 2026-11-01 |

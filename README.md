@@ -121,7 +121,7 @@ set TRUSTED_HOSTS=yourdomain.com,api.yourdomain.com
 set EXPECTED_WORKLOAD_ID=fashion-mnist-frontend
 ```
 
-Production also requires a short-lived request MAC (`X-Request-Ts` + `X-Request-Mac`) unless you set `REQUIRE_REQUEST_MAC=false` (DAST only). The BFF attaches the MAC from `API_TOKEN`. Rate limiting uses `X-Forwarded-For` only when the peer is in `TRUSTED_PROXY_CIDRS`.
+Production also requires a short-lived request MAC (`X-Request-Ts` + `X-Request-Mac`) unless you set `REQUIRE_REQUEST_MAC=false` (DAST only). The BFF attaches the MAC from `API_TOKEN`. Replayed MACs are rejected. Rate limiting uses `X-Forwarded-For` only when the peer is in `TRUSTED_PROXY_CIDRS`. Responses include `X-Request-Id`.
 
 Put the same `API_TOKEN` on the frontend so the BFF can inject it, plus `WORKLOAD_ID=fashion-mnist-frontend`. Local demo stays `APP_ENV=development` (anonymous `/predict`). Compose uses that default.
 

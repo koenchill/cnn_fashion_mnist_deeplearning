@@ -11,7 +11,11 @@ import pytest
 from PIL import Image
 
 from backend.app.core.config import reset_settings
-from backend.app.core.security import build_request_mac, reset_rate_limiter
+from backend.app.core.security import (
+    build_request_mac,
+    reset_mac_replay_cache,
+    reset_rate_limiter,
+)
 from backend.app.services.inference import reset_interpreter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,8 +36,10 @@ def _reset_security_state(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("BACKEND_BASE", raising=False)
     reset_settings()
     reset_rate_limiter()
+    reset_mac_replay_cache()
     yield
     reset_rate_limiter()
+    reset_mac_replay_cache()
     reset_settings()
 
 

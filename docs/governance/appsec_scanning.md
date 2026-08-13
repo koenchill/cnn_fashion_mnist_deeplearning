@@ -7,7 +7,7 @@
 | Permissions | `contents: read`, `id-token: none` (no deploy) |
 | Artifacts | `sast-reports`, `sca-reports`, `sca-runtime-image-report` (incl. API SBOM), `sca-frontend-image-report` (incl. frontend SBOM), `dast-reports`, `dast-production-reports`, `join-smoke-reports` |
 
-This repository runs selected application-security gates. It does **not** claim FedRAMP authorization, NIST certification, or a complete enterprise SOC program.
+This repository runs selected application-security gates. It does **not** claim FedRAMP authorization, NIST certification, or a complete enterprise SOC program. Dependabot PRs and `SECURITY.md` are contact/update paths only.
 
 ## SAST (static)
 

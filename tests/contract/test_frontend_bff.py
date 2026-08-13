@@ -74,6 +74,7 @@ def test_bff_predict_injects_server_token_not_browser_header(
         hashlib.sha256,
     ).hexdigest()
     assert _FakeAsyncClient.last["headers"]["X-Request-Mac"] == expected_mac
+    assert _FakeAsyncClient.last["headers"]["X-Request-Id"]
     assert "browser-guess" not in _FakeAsyncClient.last["headers"].values()
 
 
@@ -92,6 +93,18 @@ def test_bff_predict_forwards_client_xff(monkeypatch: pytest.MonkeyPatch):
     assert response.status_code == 200
     assert _FakeAsyncClient.last["headers"]["X-Forwarded-For"] == "203.0.113.50"
     assert _FakeAsyncClient.last["headers"]["X-Real-IP"] == "203.0.113.50"
+
+
+def test_bff_predict_rejects_oversize_body(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("BACKEND_BASE", "http://fashion-mnist-api:8000")
+    monkeypatch.setenv("MAX_UPLOAD_BYTES", "32")
+    monkeypatch.setattr("frontend.app.bff._httpx_client", lambda: _FakeAsyncClient())
+    response = client.post(
+        "/api/predict",
+        files={"file": ("shirt.png", b"\x89PNG\r\n\x1a\n" + b"x" * 20_000, "image/png")},
+    )
+    assert response.status_code == 413
+    assert "X-Request-Id" in response.headers
 
 
 def test_bff_health_does_not_send_token(monkeypatch: pytest.MonkeyPatch):

@@ -100,6 +100,18 @@ autoscaling:
 networkPolicy:
   enabled: true
 
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+resourceQuota:
+  enabled: true
+  pods: "20"
+  requestsCpu: "4"
+  requestsMemory: 12Gi
+  limitsCpu: "12"
+  limitsMemory: 24Gi
+
 mtls:
   enabled: false
   secretName: fashion-mnist-mtls

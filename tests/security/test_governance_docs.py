@@ -40,6 +40,17 @@ def test_docs_do_not_claim_certification_or_ato():
         assert phrase not in blob
 
 
+def test_supply_chain_files_exist_and_do_not_claim_ato():
+    security = (ROOT / "SECURITY.md").read_text(encoding="utf-8").lower()
+    owners = (ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
+    dependabot = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    assert "not" in security and "fedramp authorized" in security
+    assert "nist certification" in security
+    assert "@koenchill" in owners
+    assert "package-ecosystem: pip" in dependabot
+    assert "package-ecosystem: github-actions" in dependabot
+
+
 def test_readme_describes_bff_tflite_and_iac():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for token in ("tflite-runtime", "iac.yml", "/ready", "BFF"):

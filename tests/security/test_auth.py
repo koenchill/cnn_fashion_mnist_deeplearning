@@ -70,6 +70,16 @@ def test_production_predict_token_without_mac_is_401(monkeypatch: pytest.MonkeyP
     assert response.status_code == 401
 
 
+def test_production_predict_replayed_mac_is_401(monkeypatch: pytest.MonkeyPatch):
+    client = _production_client(monkeypatch)
+    headers = predict_auth_headers()
+    files = {"file": ("shirt.png", png_bytes(), "image/png")}
+    first = client.post("/predict", files=files, headers=headers)
+    replay = client.post("/predict", files=files, headers=headers)
+    assert first.status_code != 401
+    assert replay.status_code == 401
+
+
 def test_production_predict_stale_mac_is_401(monkeypatch: pytest.MonkeyPatch):
     client = _production_client(monkeypatch)
     response = client.post(

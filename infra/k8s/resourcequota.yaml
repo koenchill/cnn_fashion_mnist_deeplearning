@@ -1,0 +1,33 @@
+# DRAFT: do not apply until hosts, secrets, and DNS are real.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: fashion-mnist
+  labels:
+    app.kubernetes.io/name: fashion-mnist
+spec:
+  hard:
+    pods: "20"
+    requests.cpu: "4"
+    requests.memory: 12Gi
+    limits.cpu: "12"
+    limits.memory: 24Gi
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: fashion-mnist
+  labels:
+    app.kubernetes.io/name: fashion-mnist
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 50m
+        memory: 64Mi
+      default:
+        cpu: 200m
+        memory: 128Mi
+      max:
+        cpu: "2"
+        memory: 4Gi

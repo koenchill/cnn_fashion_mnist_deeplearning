@@ -181,6 +181,8 @@ spec:
           value: "http://fashion-mnist-service:80"
         - name: WORKLOAD_ID
           value: "fashion-mnist-frontend"
+        - name: MAX_UPLOAD_BYTES
+          value: "1048576"
         - name: API_TOKEN
           valueFrom:
             secretKeyRef:

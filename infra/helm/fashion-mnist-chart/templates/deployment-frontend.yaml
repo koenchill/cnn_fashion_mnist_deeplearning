@@ -47,6 +47,8 @@ spec:
               {{- end }}
             - name: WORKLOAD_ID
               value: {{ .Values.frontend.env.workloadId | quote }}
+            - name: MAX_UPLOAD_BYTES
+              value: {{ .Values.env.maxUploadBytes | quote }}
             - name: API_TOKEN
               valueFrom:
                 secretKeyRef:
